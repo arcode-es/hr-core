@@ -20,7 +20,7 @@ until then, this is the recommended way.
 | `packages/shared` | Types and validation (zod) shared by the API and the web app |
 | `apps/e2e` | Playwright browser tests |
 
-Architecture and design decisions are in [desarrollo.md](../es/desarrollo.md) (in Spanish).
+Architecture and design decisions are in [development.md](development.md).
 
 ## Adding a feature, step by step
 
