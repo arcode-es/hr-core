@@ -44,6 +44,16 @@ APP_NAME="Fichajes Talleres López"
 Aparece en el título, en la app instalada en el móvil y en las pantallas. Máximo 40 caracteres: letras, números,
 espacios y `. _ ' ( ) -`. Quien ya tenía la app instalada verá el nombre nuevo al volver a instalarla.
 
+### Idioma
+
+```
+APP_LANG=en
+```
+
+`es` (por defecto) o `en`. Es el idioma de la app instalada en el móvil (descripción y atajos «Fichar» y «Añadir
+gasto») y el de la web cuando el navegador de alguien pide un idioma que HR-Core no tiene. Cada persona puede elegir
+su idioma en **Ajustes**. El instalador lo pone según el idioma en que lo ejecutes.
+
 ### Datos legales
 
 Salen en el aviso legal y en la política de privacidad (enlazados en la pantalla de acceso):

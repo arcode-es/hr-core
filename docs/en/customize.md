@@ -44,6 +44,16 @@ APP_NAME="Smith & Co Time Clock"
 It appears in the title, in the app installed on phones and on screens. Maximum 40 characters: letters, numbers,
 spaces and `. _ ' ( ) -`. People who already had the app installed will see the new name when they reinstall it.
 
+### Language
+
+```
+APP_LANG=en
+```
+
+`es` (default) or `en`. It is the language of the app installed on phones (description and the "Clock in" and
+"Add expense" shortcuts) and of the web app when someone's browser asks for a language HR-Core does not have.
+Everyone can choose their language in **Settings**. The installer sets it to the language you run it in.
+
 ### Legal details
 
 They appear in the legal notice and the privacy policy (linked from the sign-in screen):
