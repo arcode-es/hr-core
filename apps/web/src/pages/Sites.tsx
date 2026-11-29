@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, CircleAlert, Coins, FileSpreadsheet } from '
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router';
-import { api, apiDownload } from '../lib/api';
+import { api, apiDownload, reportLang } from '../lib/api';
 import { addMonths, startOfMonth } from '../lib/dates';
 import { errorMessage } from '../lib/errors';
 import { formatDuration } from '../lib/format';
@@ -80,7 +80,7 @@ export function Sites() {
     enabled: isAdmin,
   });
   const download = useMutation({
-    mutationFn: () => apiDownload(`/reports/sites.xlsx?month=${monthParam}`, `coste-por-obra-${monthParam}.xlsx`),
+    mutationFn: () => apiDownload(`/reports/sites.xlsx?month=${monthParam}&lang=${reportLang(lang)}`, `coste-por-obra-${monthParam}.xlsx`),
     onError: (e) => toast.error(errorMessage(t, e)),
   });
   if (!isAdmin) return <Navigate to="/" replace />;

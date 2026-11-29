@@ -54,6 +54,9 @@ async function raw(path: string, { method = 'GET', body, auth = true, workspace:
   }
 }
 
+/** Idioma de los informes descargados: el de la app (inglés o, si no, español). */
+export const reportLang = (language: string | undefined): 'es' | 'en' => (language?.startsWith('en') ? 'en' : 'es');
+
 /** Quién se entera de que una empresa exige el doble factor y aún no está configurado (la sesión). */
 let onMfaSetupRequired: (() => void) | null = null;
 export function setMfaSetupRequiredHandler(fn: () => void): void {

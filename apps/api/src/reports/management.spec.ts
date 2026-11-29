@@ -104,6 +104,22 @@ describe('Gestión: gestoría, coste por obra, marca y turnos rotativos', () => 
     await http.patch('/api/v1/organization').set(as(boss)).send({ ...dto, payrollColumns: ['name', 'name'] }).expect(400);
   });
 
+  it('[inglés] gestoría y coste por obra en inglés si se pide', async () => {
+    const res = await http.get(`/api/v1/reports/payroll-export?month=${month}&format=csv&lang=en`).set(as(boss)).expect(200);
+    expect(res.headers['content-disposition']).toContain(`payroll-data-${month}.csv`);
+    const head = res.text.replace(/^\uFEFF/, '').split('\r\n')[0]!;
+    expect(head).toContain('Full name');
+    expect(head).not.toContain(';');
+    const sites = await binary(http.get(`/api/v1/reports/sites.xlsx?month=${month}&lang=en`).set(as(boss))).expect(200);
+    expect(sites.headers['content-disposition']).toContain(`cost-per-site-${month}.xlsx`);
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(sites.body);
+    expect(wb.worksheets[0]!.name).toBe('Cost per site');
+    const rows: unknown[][] = [];
+    wb.worksheets[0]!.eachRow((r) => rows.push(r.values as unknown[]));
+    expect(rows.some((r) => r[1] === 'Location')).toBe(true);
+  });
+
   it('coste por obra: horas por el coste de cada persona, con recargo de extra, y gastos aprobados', async () => {
     await http.patch(`/api/v1/members/${people.ana.membership}`).set(as(boss)).send({ hourlyCost: 20 }).expect(204);
     await settings({ overtimeSurchargePct: 50 });

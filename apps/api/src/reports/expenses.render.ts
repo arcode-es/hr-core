@@ -1,10 +1,11 @@
 import ExcelJS from 'exceljs';
-import { csv, dateTime, EXPENSE_CATEGORY_ES, EXPENSE_STATUS_ES, esDate, money, monthLabel, PAYMENT_ES } from './format';
+import { csv, dateTime, esDate, money, monthLabel } from './format';
 import { PdfReport } from './pdf-kit';
 import type { ExpenseReport, ReportExpense } from './reports.service';
+import { type ReportLang, type ReportText, TEXT } from './text';
 
 const day = (e: ReportExpense): string => e.date.toISOString().slice(0, 10);
-const category = (e: ReportExpense): string => e.customCategory?.name ?? EXPENSE_CATEGORY_ES[e.category] ?? e.category;
+const category = (e: ReportExpense, t: ReportText): string => e.customCategory?.name ?? t.category_[e.category] ?? e.category;
 
 interface Totals {
   total: number;
@@ -33,59 +34,64 @@ function totals(expenses: ReportExpense[]): Totals {
   return t;
 }
 
-const headerFacts = (r: ExpenseReport): [string, string][] => [
-  ['Empresa', r.organization?.name ?? 'Registro personal'],
-  ['CIF / NIF', r.organization?.taxId ?? '—'],
-  ['Trabajador/a', r.person.fullName],
-  ['DNI / NIE', r.person.dniNie ?? '—'],
-  ['Periodo', monthLabel(r.month)],
-  ['Generado', `${dateTime(r.generatedAt, r.timezone)} (${r.timezone})`],
-];
+const headerFacts = (r: ExpenseReport, lang: ReportLang): [string, string][] => {
+  const t = TEXT[lang];
+  return [
+    [t.company, r.organization?.name ?? t.personalRecordShort],
+    [t.taxId, r.organization?.taxId ?? '—'],
+    [t.employee, r.person.fullName],
+    [t.idNumber, r.person.dniNie ?? '—'],
+    [t.period, monthLabel(r.month, lang)],
+    [t.generated, `${dateTime(r.generatedAt, r.timezone, lang)} (${r.timezone})`],
+  ];
+};
 
 /** Liquidación de gastos y dietas del mes, con los tickets en anexo. */
-export async function expensesPdf(r: ExpenseReport, photo: (key: string | null) => Promise<Buffer | null>): Promise<Buffer> {
+export async function expensesPdf(r: ExpenseReport, photo: (key: string | null) => Promise<Buffer | null>, lang: ReportLang = 'es'): Promise<Buffer> {
+  const t = TEXT[lang];
   const doc = await PdfReport.create({
-    title: `Liquidación de gastos ${r.month} - ${r.person.fullName}`,
-    footer: `HR-Core · ${r.person.fullName} · ${monthLabel(r.month)} · generado el ${dateTime(r.generatedAt, r.timezone)}`,
+    title: `${t.expensesDocTitle} ${r.month} - ${r.person.fullName}`,
+    footer: t.footer(r.person.fullName, monthLabel(r.month, lang), dateTime(r.generatedAt, r.timezone, lang)),
+    imageMissing: t.imageMissing,
   });
   await doc.brand(r.brand);
-  doc.text('Liquidación de gastos y dietas', { size: 18, bold: true });
-  doc.text(monthLabel(r.month), { size: 11 });
+  doc.text(t.expensesTitle, { size: 18, bold: true });
+  doc.text(monthLabel(r.month, lang), { size: 11 });
   doc.gap(6);
-  doc.facts(headerFacts(r));
+  doc.facts(headerFacts(r, lang));
 
-  const m = (n: number): string => money(n, r.currency);
-  const t = totals(r.expenses);
+  const m = (n: number): string => money(n, r.currency, lang);
+  const sum = totals(r.expenses);
   const receipts: { image: Buffer; caption: string }[] = [];
   const rows: string[][] = [];
   for (const [i, e] of r.expenses.entries()) {
     const image = await photo(e.receiptPhotoKey);
-    if (image) receipts.push({ image, caption: `Ticket ${i + 1} · ${esDate(day(e))} · ${e.merchantName ?? category(e)} · ${m(Number(e.amount))}` });
+    if (image) receipts.push({ image, caption: `${t.receipt} ${i + 1} · ${esDate(day(e))} · ${e.merchantName ?? category(e, t)} · ${m(Number(e.amount))}` });
     rows.push([
       String(i + 1),
       esDate(day(e)),
-      category(e) + (e.distanceKm ? ` (${Number(e.distanceKm)} km)` : ''),
+      category(e, t) + (e.distanceKm ? ` (${Number(e.distanceKm)} km)` : ''),
       [e.merchantName, e.location?.name, e.notes].filter(Boolean).join(' · '),
-      PAYMENT_ES[e.paymentMethod] ?? '',
-      (EXPENSE_STATUS_ES[e.status] ?? '') + (e.status === 'REJECTED' && e.rejectionReason ? `: ${e.rejectionReason}` : ''),
+      t.payment_[e.paymentMethod] ?? '',
+      (t.status_[e.status] ?? '') + (e.status === 'REJECTED' && e.rejectionReason ? `: ${e.rejectionReason}` : ''),
       e.taxAmount === null ? '' : m(Number(e.taxAmount)),
       m(Number(e.amount)),
-      image ? 'Sí' : e.receiptPhotoKey ? 'No disp.' : '—',
+      image ? t.yes : e.receiptPhotoKey ? t.notAvailable : '—',
     ]);
   }
-  if (rows.length === 0) doc.text('No hay gastos registrados en este periodo.', { size: 10 });
+  if (rows.length === 0) doc.text(t.noExpenses, { size: 10 });
   else
     doc.table(
       [
-        { header: 'Nº', width: 4, align: 'right' },
-        { header: 'Fecha', width: 10 },
-        { header: 'Categoría', width: 18 },
-        { header: 'Comercio · proyecto · notas', width: 25 },
-        { header: 'Pago', width: 11 },
-        { header: 'Estado', width: 13 },
-        { header: 'IVA', width: 8, align: 'right' },
-        { header: 'Importe', width: 10, align: 'right' },
-        { header: 'Ticket', width: 6, align: 'center' },
+        { header: t.number, width: 4, align: 'right' },
+        { header: t.date, width: 10 },
+        { header: t.category, width: 18 },
+        { header: t.merchantProjectNotes, width: 25 },
+        { header: t.payment, width: 11 },
+        { header: t.status, width: 13 },
+        { header: t.tax, width: 8, align: 'right' },
+        { header: t.amount, width: 10, align: 'right' },
+        { header: t.receipt, width: 6, align: 'center' },
       ],
       rows,
       { size: 7.5 },
@@ -93,69 +99,68 @@ export async function expensesPdf(r: ExpenseReport, photo: (key: string | null) 
 
   doc.table(
     [
-      { header: 'Resumen', width: 70 },
-      { header: 'Importe', width: 30, align: 'right' },
+      { header: t.summary, width: 70 },
+      { header: t.amount, width: 30, align: 'right' },
     ],
     [
-      ['Aprobado y adelantado por el trabajador (pendiente de reembolso)', m(t.toReimburse)],
-      ['Ya reembolsado', m(t.reimbursed)],
-      ['Pagado con tarjeta de empresa (no se reembolsa)', m(t.companyCard)],
-      ['Pendiente de aprobación', m(t.pending)],
-      ['Rechazado (no computa)', m(t.rejected)],
-      ['Total de gastos del periodo, sin rechazados', m(t.total)],
+      [t.sumToReimburseLong, m(sum.toReimburse)],
+      [t.sumReimbursed, m(sum.reimbursed)],
+      [t.sumCompanyCardLong, m(sum.companyCard)],
+      [t.sumPending, m(sum.pending)],
+      [t.sumRejectedLong, m(sum.rejected)],
+      [t.sumTotalLong, m(sum.total)],
     ],
     { size: 8.5, emphasizeLast: true },
   );
-  doc.signatures('Conforme, la empresa', 'Recibí, el trabajador/a');
+  doc.signatures(t.signCompanyExpenses, t.signEmployeeExpenses);
 
   if (receipts.length) {
     doc.addPage();
-    doc.text('Anexo: tickets y facturas', { size: 14, bold: true });
+    doc.text(t.receiptsAnnex, { size: 14, bold: true });
     doc.gap(6);
     await doc.gallery(receipts, 2, 340);
   }
   return doc.finish();
 }
 
-const HEAD = ['Nº', 'Fecha', 'Categoría', 'Comercio', 'CIF comercio', 'Proyecto / ubicación', 'Forma de pago', 'Estado', 'Motivo de rechazo', 'Km', 'IVA', 'Importe', 'Moneda', 'Ticket adjunto', 'Notas'];
-
-const row = (e: ReportExpense, i: number): (string | number)[] => [
+const row = (e: ReportExpense, i: number, t: ReportText): (string | number)[] => [
   i + 1,
   esDate(day(e)),
-  category(e),
+  category(e, t),
   e.merchantName ?? '',
   e.merchantTaxId ?? '',
   e.location?.name ?? '',
-  PAYMENT_ES[e.paymentMethod] ?? '',
-  EXPENSE_STATUS_ES[e.status] ?? '',
+  t.payment_[e.paymentMethod] ?? '',
+  t.status_[e.status] ?? '',
   e.rejectionReason ?? '',
   e.distanceKm === null ? '' : Number(e.distanceKm),
   e.taxAmount === null ? '' : Number(e.taxAmount),
   Number(e.amount),
   e.currency,
-  e.receiptPhotoKey ? 'Sí' : 'No',
+  e.receiptPhotoKey ? t.yes : t.no,
   e.notes ?? '',
 ];
 
-export async function expensesXlsx(r: ExpenseReport): Promise<Buffer> {
+export async function expensesXlsx(r: ExpenseReport, lang: ReportLang = 'es'): Promise<Buffer> {
+  const t = TEXT[lang];
   const wb = new ExcelJS.Workbook();
   wb.creator = 'HR-Core';
-  const ws = wb.addWorksheet('Gastos');
-  for (const [label, value] of headerFacts(r)) ws.addRow([label, value]).getCell(1).font = { bold: true };
+  const ws = wb.addWorksheet(t.expensesSheet);
+  for (const [label, value] of headerFacts(r, lang)) ws.addRow([label, value]).getCell(1).font = { bold: true };
   ws.addRow([]);
-  const head = ws.addRow(HEAD);
+  const head = ws.addRow(t.expenseHead);
   head.font = { bold: true, color: { argb: 'FFFFFFFF' } };
   head.eachCell((c) => (c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F1524' } }));
-  r.expenses.forEach((e, i) => ws.addRow(row(e, i)));
-  const t = totals(r.expenses);
+  r.expenses.forEach((e, i) => ws.addRow(row(e, i, t)));
+  const sum = totals(r.expenses);
   ws.addRow([]);
   for (const [label, value] of [
-    ['Pendiente de reembolso', t.toReimburse],
-    ['Ya reembolsado', t.reimbursed],
-    ['Tarjeta de empresa', t.companyCard],
-    ['Pendiente de aprobación', t.pending],
-    ['Rechazado', t.rejected],
-    ['Total sin rechazados', t.total],
+    [t.sumToReimburse, sum.toReimburse],
+    [t.sumReimbursed, sum.reimbursed],
+    [t.sumCompanyCard, sum.companyCard],
+    [t.sumPending, sum.pending],
+    [t.sumRejected, sum.rejected],
+    [t.sumTotal, sum.total],
   ] as const) {
     const added = ws.addRow([label, '', '', '', '', '', '', '', '', '', '', value]);
     added.font = { bold: true };
@@ -166,6 +171,7 @@ export async function expensesXlsx(r: ExpenseReport): Promise<Buffer> {
   return Buffer.from(await wb.xlsx.writeBuffer());
 }
 
-export function expensesCsv(r: ExpenseReport): Buffer {
-  return csv([['Trabajador/a', r.person.fullName, 'Periodo', monthLabel(r.month)], [], HEAD, ...r.expenses.map(row)]);
+export function expensesCsv(r: ExpenseReport, lang: ReportLang = 'es'): Buffer {
+  const t = TEXT[lang];
+  return csv([[t.employee, r.person.fullName, t.period, monthLabel(r.month, lang)], [], t.expenseHead, ...r.expenses.map((e, i) => row(e, i, t))], lang);
 }
