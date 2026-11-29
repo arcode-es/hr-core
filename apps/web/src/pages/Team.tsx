@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CreateInvitationInput, createInvitationSchema, InvitationDto, MemberDto, Role, UpdateMemberInput } from '@hr/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { BookOpen, ChevronRight, Copy, CreditCard, FileSpreadsheet, KeyRound, Mail, MailCheck, MailPlus, Share2, UserPlus, Users } from 'lucide-react';
+import { BookOpen, ChevronRight, Copy, CreditCard, FileSpreadsheet, KeyRound, Mail, MailCheck, MailPlus, Share2, ShieldOff, UserPlus, Users } from 'lucide-react';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -254,6 +254,11 @@ function MemberKiosk({ member }: { member: MemberDto }) {
     onSuccess: () => toast.success(t('team.kioskPinResetDone')),
     onError: (e) => toast.error(errorMessage(t, e)),
   });
+  const resetMfa = useMutation({
+    mutationFn: () => api<void>(`/members/${member.id}/mfa`, { method: 'DELETE' }),
+    onSuccess: () => toast.success(t('team.mfaResetDone', { name: member.fullName })),
+    onError: (e) => toast.error(errorMessage(t, e)),
+  });
   const manual = useMutation({
     mutationFn: () => api<{ emailed: boolean }>(`/members/${member.id}/manual`, { method: 'POST' }),
     onSuccess: ({ emailed }) => (emailed ? toast.success(t('team.sendManualDone', { name: member.fullName })) : toast.error(t('team.sendManualFailed'))),
@@ -276,6 +281,15 @@ function MemberKiosk({ member }: { member: MemberDto }) {
         </Button>
       </div>
       <p className="text-sm text-fg-muted">{t('team.kioskCardHint')}</p>
+      <Button
+        variant="ghost"
+        block
+        loading={resetMfa.isPending}
+        onClick={() => window.confirm(t('team.mfaResetConfirm', { name: member.fullName })) && resetMfa.mutate()}
+        icon={<ShieldOff className="size-4" />}
+      >
+        {t('team.mfaReset')}
+      </Button>
       <Button variant="secondary" block loading={manual.isPending} onClick={() => manual.mutate()} icon={<BookOpen className="size-4" />}>
         {t('team.sendManual')}
       </Button>

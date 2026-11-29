@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { MfaSetupPage } from './pages/Mfa';
 import { createBrowserRouter, Navigate, Outlet, useLocation, useSearchParams } from 'react-router';
 import { AppShell } from './app/AppShell';
 import { Absences } from './pages/Absences';
@@ -55,6 +56,7 @@ function RequireAuth() {
   const status = useSession((s) => s.status);
   const signedOut = useSession((s) => s.signedOut);
   const workspaces = useSession((s) => s.workspaces);
+  const mfaSetupRequired = useSession((s) => s.mfaSetupRequired);
   const location = useLocation();
   if (status === 'loading') return <Splash />;
   if (status === 'guest') {
@@ -63,6 +65,8 @@ function RequireAuth() {
     const next = signedOut || location.pathname === '/' ? '' : `?next=${encodeURIComponent(location.pathname + location.search)}`;
     return <Navigate to={`/login${next}`} replace />;
   }
+  // La empresa exige el doble factor y aún no está configurado: antes de nada, configurarlo.
+  if (mfaSetupRequired) return <MfaSetupPage />;
   // Sin espacio personal (demo, servidor de un cliente) y sin ninguna empresa activa: nada que mostrar.
   if (workspaces.length === 0) return <NoAccess />;
   return <Outlet />;

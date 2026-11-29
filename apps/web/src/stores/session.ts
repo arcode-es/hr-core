@@ -1,4 +1,5 @@
 import type {
+  AuthResponse,
   SessionResponse,
   LoginInput,
   MeResponse,
@@ -7,7 +8,7 @@ import type {
   WorkspaceSummary,
 } from '@hr/shared';
 import { create } from 'zustand';
-import { api, isNetworkError, refreshSession, setAccessToken, setApiWorkspace, setOnSessionLost } from '../lib/api';
+import { api, isNetworkError, refreshSession, setAccessToken, setApiWorkspace, setMfaSetupRequiredHandler, setOnSessionLost } from '../lib/api';
 import { setOutboxUser } from '../lib/outbox';
 import i18n from '../i18n';
 import { queryClient } from '../lib/query';
@@ -45,6 +46,13 @@ interface SessionState {
   workspaceId: string;
   bootstrap: () => Promise<void>;
   login: (dto: LoginInput) => Promise<void>;
+  /** Contraseña correcta y doble factor activo: falta el código. */
+  mfaChallenge: string | null;
+  verifyMfa: (code: string) => Promise<void>;
+  cancelMfa: () => void;
+  /** Una empresa exige el doble factor y aún no está configurado: hay que hacerlo antes de seguir. */
+  mfaSetupRequired: boolean;
+  mfaSetupDone: () => void;
   register: (dto: RegisterInput) => Promise<void>;
   logout: () => Promise<void>;
   reload: () => Promise<void>;
@@ -53,6 +61,7 @@ interface SessionState {
 }
 
 export const useSession = create<SessionState>((set, get) => {
+  setMfaSetupRequiredHandler(() => set({ mfaSetupRequired: true }));
   const applyMe = (me: MeResponse): void => {
     const orgs = me.workspaces.flatMap((w) => (w.kind === 'organization' ? [w.organizationId] : []));
     // Si el espacio elegido ya no existe (p. ej. me dieron de baja), vuelve al personal o, donde
@@ -72,6 +81,7 @@ export const useSession = create<SessionState>((set, get) => {
 
   const enter = async (res: SessionResponse): Promise<void> => {
     setAccessToken(res.accessToken);
+    set({ mfaChallenge: null, mfaSetupRequired: !!res.mfaSetupRequired });
     applyMe(await api<MeResponse>('/me'));
   };
 
@@ -119,7 +129,20 @@ export const useSession = create<SessionState>((set, get) => {
       }
     },
 
-    login: async (dto) => enter(await api<SessionResponse>('/auth/login', { method: 'POST', body: dto, auth: false })),
+    login: async (dto) => {
+      const res = await api<AuthResponse>('/auth/login', { method: 'POST', body: dto, auth: false });
+      if ('mfaRequired' in res) set({ mfaChallenge: res.challenge });
+      else await enter(res);
+    },
+    mfaChallenge: null,
+    verifyMfa: async (code) => {
+      const challenge = get().mfaChallenge;
+      if (!challenge) return;
+      await enter(await api<SessionResponse>('/auth/mfa/verify', { method: 'POST', body: { challenge, code }, auth: false }));
+    },
+    cancelMfa: () => set({ mfaChallenge: null }),
+    mfaSetupRequired: false,
+    mfaSetupDone: () => set({ mfaSetupRequired: false }),
 
     register: async (dto) =>
       enter(await api<SessionResponse>('/auth/register', { method: 'POST', body: dto, auth: false })),

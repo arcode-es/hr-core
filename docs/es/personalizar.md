@@ -11,7 +11,7 @@ depende del servidor está en el archivo `.env` de la carpeta de HR-Core.
 |---|---|
 | **Datos de la empresa** | Nombre, NIF, dirección |
 | **Marca de la empresa** y **Logotipo** | Nombre comercial, color principal y logotipo, que ve toda la plantilla |
-| **Jornada y fichaje** | Tolerancia de retraso, foto obligatoria al fichar, plazo de conservación de las fotos, horario nocturno |
+| **Jornada y fichaje** | Tolerancia de retraso, foto obligatoria al fichar, plazo de conservación de las fotos, horario nocturno, **exigir doble factor** a administración y responsables |
 | **Alertas de jornada** | Avisos por no fichar, jornadas largas, descansos cortos y tope de horas extra |
 | **Registro mensual de jornada** | Envío automático del registro de cada mes para que cada persona lo firme |
 | **Exportación para la gestoría** | Archivo mensual con lo que necesita la asesoría para las nóminas |
@@ -20,6 +20,17 @@ depende del servidor está en el archivo `.env` de la carpeta de HR-Core.
 | **Calendario laboral y vacaciones** | Días de vacaciones, horas anuales y semanales |
 | **Festivos** | Nacionales, autonómicos y locales; se pueden importar los oficiales |
 | **Quioscos de fichaje** | Tabletas compartidas para fichar con PIN o tarjeta |
+
+### Doble factor
+
+Cada persona puede activar en **Ajustes › Seguridad** un segundo paso al entrar: un código de 6 cifras de una app
+como Google Authenticator, Microsoft Authenticator, 1Password o Aegis. Al activarlo recibe 10 **códigos de
+recuperación** de un solo uso, por si pierde el móvil. Con **Exigir doble factor** activado, quien tenga perfil de
+administración o responsable tiene que configurarlo antes de seguir usando la empresa. Si alguien pierde el móvil y
+los códigos, administración puede **quitarle el doble factor** desde su ficha en Equipo (se le avisa por correo).
+
+El secreto de cada persona se guarda cifrado con una clave derivada de `JWT_ACCESS_SECRET`: si cambias ese secreto,
+quien tuviera el doble factor activo tendrá que volver a configurarlo.
 
 También desde la app: **Ubicaciones** (centros de trabajo con su radio en el mapa y su cartel QR), **Equipo**
 (personas, perfiles y departamentos) y **Horario** (cuadrantes y turnos rotativos).

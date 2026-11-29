@@ -2,6 +2,12 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [Sin publicar] / [Unreleased]
+
+### Añadido / Added
+
+- **Doble factor (TOTP)** con una app de códigos y 10 códigos de recuperación; la empresa puede exigirlo a administración y responsables, y administración puede quitárselo a quien pierda el móvil. / **Two-factor authentication (TOTP)** with an authenticator app and 10 recovery codes; companies can require it for admins and managers, and admins can remove it for someone who lost their phone. (#15)
+
 ## [1.1.0] - 2026-11-29
 
 Versión para todo el mundo: HR-Core, sus guías y su documentación, también en inglés. / A release for everyone: HR-Core, its guides and its documentation, now also in English.

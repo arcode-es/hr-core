@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { LoginInput, loginSchema, type Role } from '@hr/shared';
-import { ChevronRight, Lock, Mail } from 'lucide-react';
+import { ChevronRight, KeyRound, Lock, Mail } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -13,7 +13,49 @@ import { Button } from '../ui/Button';
 import { Field } from '../ui/Field';
 import { AuthLayout } from './AuthLayout';
 
+/** Segundo paso: el código de la app de autenticación o uno de recuperación. */
+function MfaStep() {
+  const { t } = useTranslation();
+  const verify = useSession((s) => s.verifyMfa);
+  const cancel = useSession((s) => s.cancelMfa);
+  const [code, setCode] = useState('');
+  const [error, setError] = useState<string | undefined>();
+  const [busy, setBusy] = useState(false);
+  return (
+    <AuthLayout title={t('mfa.loginTitle')} subtitle={t('mfa.loginSubtitle')}>
+      <form
+        className="space-y-4"
+        noValidate
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setError(undefined);
+          setBusy(true);
+          try {
+            await verify(code);
+          } catch (err) {
+            setError(errorMessage(t, err));
+            setBusy(false);
+          }
+        }}
+      >
+        <Field label={t('mfa.codeOrRecovery')} inputMode="text" autoComplete="one-time-code" autoFocus icon={<KeyRound />} value={code} onChange={(e) => setCode(e.target.value)} error={error} />
+        <Button type="submit" size="lg" block loading={busy}>
+          {t('mfa.verify')}
+        </Button>
+        <button type="button" className="block w-full text-center text-sm font-semibold text-accent-text hover:underline" onClick={cancel}>
+          {t('mfa.back')}
+        </button>
+      </form>
+    </AuthLayout>
+  );
+}
+
 export function Login() {
+  const challenge = useSession((s) => s.mfaChallenge);
+  return challenge ? <MfaStep /> : <PasswordStep />;
+}
+
+function PasswordStep() {
   const { t } = useTranslation();
   const login = useSession((s) => s.login);
   const meta = useMeta((s) => s.meta);

@@ -14,6 +14,7 @@ import { Card, SectionTitle } from '../ui/Card';
 import { Field } from '../ui/Field';
 import { PageHeader } from '../ui/Page';
 import { Segmented } from '../ui/Segmented';
+import { SecuritySettings } from './Mfa';
 import { EmailPrefsSettings, KioskPinSettings, PasswordSettings, PrivacySettings, PushSettings, SessionsSettings } from './SettingsExtra';
 
 const LANG_LABEL: Record<string, string> = { es: 'Español', en: 'English' };
@@ -121,6 +122,7 @@ export function Settings() {
       <PushSettings />
       <EmailPrefsSettings />
       <PasswordSettings />
+      <SecuritySettings />
       <KioskPinSettings />
       <SessionsSettings />
       <PrivacySettings />
