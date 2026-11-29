@@ -255,7 +255,8 @@ Users get the new version of the app when they reopen it (the service worker upd
 
 ## 9. Guides by profile
 
-The web app serves `/manuales/manual-trabajadores.pdf`, `manual-responsables.pdf` and `manual-administracion.pdf`
-(copied from `docs/manuales/` when the image is built; the guides are in Spanish). Each person receives the one for
-their profile by email when they join the company and when their profile changes; administration can resend it from
+The web app serves the guides from `docs/manuales/` (copied when the image is built): `/manuales/user-guide-staff.pdf`,
+`user-guide-managers.pdf` and `user-guide-admins.pdf` in English, and `manual-trabajadores.pdf`,
+`manual-responsables.pdf` and `manual-administracion.pdf` in Spanish. Each person receives the one for their profile,
+in their language, by email when they join the company and when their profile changes; administration can resend it from
 Team.

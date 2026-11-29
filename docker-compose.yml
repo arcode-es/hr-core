@@ -114,6 +114,8 @@ services:
     environment:
       # Nombre de la app (título, app instalada y pantallas). Se aplica al arrancar el contenedor.
       APP_NAME: ${APP_NAME:-HR-Core}
+      # Idioma de la app instalada (es o en) y de la web cuando el navegador pide otro que no tiene.
+      APP_LANG: ${APP_LANG:-es}
     mem_limit: ${WEB_MEM_LIMIT:-128m}
     depends_on:
       api:

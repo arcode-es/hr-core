@@ -6,6 +6,9 @@
 | [manual-responsables.pdf](manual-responsables.pdf) | Responsables: lo anterior y la gestión de su equipo |
 | [manual-administracion.pdf](manual-administracion.pdf) | Administración: todo lo anterior y la configuración de la empresa |
 
+En inglés / in English: [user-guide-staff.pdf](user-guide-staff.pdf), [user-guide-managers.pdf](user-guide-managers.pdf)
+y [user-guide-admins.pdf](user-guide-admins.pdf). Cada persona recibe por correo la de su perfil en su idioma.
+
 ## Cómo están hechos
 
 - `contenido/trabajador.mjs` y `contenido/responsable.mjs`: el texto, por capítulos. El manual de responsables
@@ -31,6 +34,10 @@ docker compose exec api node dist/cli.js demo-reset
 # 2. Montar los PDF
 node docs/manuales/generar.mjs
 ```
+
+**En inglés:** lo mismo con `MANUAL_LANG=en` delante de los dos comandos. Las capturas van a `capturas/en/` y el
+texto está en `contenido/en/`. Los nombres de botones y apartados se sacan de los archivos de idioma de la app
+(`idioma.mjs`), así que siguen a la interfaz; `generar.mjs` avisa si alguno no tiene traducción.
 
 Las pantallas que no se pueden capturar de forma automática (escanear el QR, la foto al fichar, la instalación
 en el móvil y «Avisos por correo», que la demo oculta porque no envía correos) se explican solo con texto.

@@ -2,6 +2,26 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [1.1.0] - 2026-11-29
+
+Versión para todo el mundo: HR-Core, sus guías y su documentación, también en inglés. / A release for everyone: HR-Core, its guides and its documentation, now also in English.
+
+### Añadido / Added
+
+- **Guías de uso en inglés** para la plantilla, responsables y administración, con capturas de la app en inglés. El correo de bienvenida enlaza la guía en el idioma de cada persona. / **English user guides** for staff, managers and admins, with English screenshots. The welcome email links the guide in each person's language. (#12)
+- **`APP_LANG`** (`es` o `en`): idioma de la app instalable (descripción y atajos) y de la web cuando el navegador pide uno que la app no tiene. El instalador lo pone según el idioma en que se ejecuta. / Language of the installable app (description and shortcuts) and of the web app when the browser asks for one it does not have. The installer sets it to the language it runs in. (#11)
+- **Web de la documentación con buscador**, en español e inglés: <https://arcode-es.github.io/hr-core/>. / **Documentation website with search**, in Spanish and English. (#14)
+- Notas de desarrollo y arquitectura en inglés (`docs/en/development.md`) y capturas del README con la interfaz en inglés. / Development and architecture notes in English and English UI screenshots in the README. (#13, #10)
+
+### Cambiado / Changed
+
+- nginx 1.29 en la imagen web y dependencias al día. / nginx 1.29 in the web image and up-to-date dependencies.
+
+### Corregido / Fixed
+
+- El manual en español ya no dice que la app lea sola los tickets (la lectura automática llega en la 1.2). / The Spanish guide no longer claims the app reads receipts automatically (that arrives in 1.2).
+- Una prueba de avisos push que fallaba a veces en CI. / A push-notification test that sometimes failed in CI.
+
 ## [1.0.2] - 2026-11-23
 
 ### Corregido / Fixed

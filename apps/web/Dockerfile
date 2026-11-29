@@ -20,8 +20,8 @@ FROM nginx:1.29-alpine
 COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
 COPY apps/web/security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY --from=build /repo/apps/web/dist /usr/share/nginx/html
-# Manuales por perfil: los correos de bienvenida enlazan a /manuales/manual-<perfil>.pdf
-COPY docs/manuales/manual-*.pdf /usr/share/nginx/html/manuales/
+# Manuales por perfil: los correos de bienvenida enlazan a /manuales/manual-<perfil>.pdf (o user-guide-<perfil>.pdf en inglés)
+COPY docs/manuales/manual-*.pdf docs/manuales/user-guide-*.pdf /usr/share/nginx/html/manuales/
 # Nombre de la app y demás ajustes de la instalación, al arrancar (APP_NAME).
 COPY apps/web/docker/40-hr-core-config.sh /docker-entrypoint.d/40-hr-core-config.sh
 EXPOSE 80
