@@ -171,6 +171,11 @@ export type UpdateMemberInput = z.infer<typeof updateMemberSchema>;
 
 export type Role = z.infer<typeof role>;
 
+/** Calendario iCal de la cuenta: la URL privada para suscribirse, o null si está desactivado. */
+export interface CalendarFeedDto {
+  url: string | null;
+}
+
 export interface UserProfile {
   id: string;
   email: string;
