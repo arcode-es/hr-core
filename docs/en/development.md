@@ -162,6 +162,11 @@ access. They need Chromium and Playwright installed.
 - **Reports.** Generated on demand, in the language of the requester's app (`?lang=es|en`; otherwise their account's
   language) and in the company's time zone; they only include approved workdays. In English, CSV uses "," and a decimal
   point. CSV neutralises cells that would start a formula.
+- **Shift swaps and availability.** `shift_swaps` stores the proposal (give away or exchange) and how the shifts were
+  when proposed; on accept and approve a transaction checks they are unchanged, in the future and that nobody ends up
+  with two overlapping shifts, and the shifts change owner with conditional updates. If anything changed, the swap
+  becomes `VOIDED`. `unavailability` stores whole days or time slots (local time), shown on the rota and flagged by the
+  shift form.
 - **Training and certificates.** `credentials` table: kind, name, optional issue and expiry dates, proof in private
   storage. Renewing creates a new one and marks the previous one with `replaced_by_id` (it stops counting and sending
   reminders). The daily `caducidades` job (08:30) sends, for each current certificate of an active person, only the

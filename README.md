@@ -30,8 +30,9 @@ It runs with Docker on a server you control: **your staff's data never leaves yo
 - **Time tracking:** clock in, breaks and clock out with location checks; QR codes at the entrance; shared tablet
   kiosk with PIN or ID card; works offline; optional photo; approved corrections with a full audit trail; shift
   handover notes.
-- **Scheduling:** weekly and monthly rota per site, rotating shift patterns and an hours bank (regular, overtime,
-  night and travel hours), with an iCal feed for each person's calendar.
+- **Scheduling:** weekly and monthly rota per site, rotating shift patterns, shift swaps between colleagues with
+  approval, availability, and an hours bank (regular, overtime, night and travel hours), with an iCal feed for each
+  person's calendar.
 - **Leave:** holidays, personal days, sick leave and paid leave with approval, team calendar and public holidays.
 - **Expenses:** receipt photos, mileage, approval and settlement, allocated to each site.
 - **Documents:** contracts and notices signed on the phone, payslips split from a single PDF, monthly time record

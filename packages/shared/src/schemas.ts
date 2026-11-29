@@ -318,6 +318,9 @@ export const ErrorCode = {
   EXPENSE_LOCKED: 'EXPENSE_LOCKED',
   INVALID_DOCUMENT: 'INVALID_DOCUMENT',
   CREDENTIAL_ALREADY_RENEWED: 'CREDENTIAL_ALREADY_RENEWED',
+  SWAP_PENDING: 'SWAP_PENDING',
+  SWAP_NO_LONGER_VALID: 'SWAP_NO_LONGER_VALID',
+  SWAP_WRONG_STATE: 'SWAP_WRONG_STATE',
   DNI_REQUIRED: 'DNI_REQUIRED',
   ALREADY_SIGNED: 'ALREADY_SIGNED',
   OFFLINE_EVENT_REJECTED: 'OFFLINE_EVENT_REJECTED',
@@ -969,6 +972,9 @@ export const NOTIFICATION_TYPES = [
   'ALERT',
   'DOCUMENT_REMINDER',
   'CREDENTIAL_EXPIRING',
+  'SHIFT_SWAP_REQUESTED',
+  'SHIFT_SWAP_PENDING',
+  'SHIFT_SWAP_RESULT',
 ] as const;
 export type NotificationTypeId = (typeof NOTIFICATION_TYPES)[number];
 
@@ -996,6 +1002,9 @@ export interface NotificationPayload {
   to?: string;
   /** Caducidad de un certificado: aviso a 30 días, a 7 días o ya caducado (la fecha va en dueDate). */
   stage?: '30' | '7' | 'expired';
+  /** Cambio de turno: el otro participante y cómo acabó. */
+  peer?: string;
+  swapOutcome?: 'declined' | 'approved' | 'rejected';
 }
 
 export interface NotificationDto {
@@ -1475,4 +1484,79 @@ export interface CredentialDto {
   daysLeft: number | null;
   replacedById: string | null;
   createdAt: string;
+}
+
+// ── Cambio de turnos y disponibilidad ────────────────────────────────────
+
+export type ShiftSwapStatus = 'PENDING_PEER' | 'PENDING_APPROVAL' | 'APPROVED' | 'DECLINED' | 'REJECTED' | 'CANCELLED' | 'VOIDED';
+
+/** Proponer a un compañero ceder un turno propio (sin peerShiftId) o intercambiarlo por uno suyo. */
+export const createSwapSchema = z.object({
+  shiftId: z.string().uuid(),
+  peerId: z.string().uuid(),
+  peerShiftId: z.string().uuid().optional(),
+  note: z.string().trim().max(300).optional(),
+});
+export type CreateSwapInput = z.infer<typeof createSwapSchema>;
+
+export const reviewSwapSchema = z.object({
+  decision: z.enum(['APPROVE', 'REJECT']),
+  reason: z.string().trim().max(300).optional(),
+});
+export type ReviewSwapInput = z.infer<typeof reviewSwapSchema>;
+
+export interface ShiftSwapDto {
+  id: string;
+  status: ShiftSwapStatus;
+  requester: PersonRef;
+  peer: PersonRef;
+  shift: ShiftDto;
+  /** null = cesión: el compañero se queda el turno sin dar otro a cambio. */
+  peerShift: ShiftDto | null;
+  note: string | null;
+  reviewer: PersonRef | null;
+  reason: string | null;
+  createdAt: string;
+}
+
+export interface ShiftSwapList {
+  /** Los que he propuesto o me han propuesto. */
+  mine: ShiftSwapDto[];
+  /** Los que esperan mi aprobación (solo quien supervisa). */
+  toApprove: ShiftSwapDto[];
+}
+
+/** Un compañero al que proponer el cambio: si está libre a esa hora y sus turnos cercanos. */
+export interface SwapCandidate {
+  person: PersonRef;
+  free: boolean;
+  shifts: ShiftDto[];
+}
+
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+/** No disponible un día entero (sin horas) o unas horas de ese día (hora local). */
+export const unavailabilitySchema = z
+  .object({
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    startTime: hhmm.optional(),
+    endTime: hhmm.optional(),
+    note: z.string().trim().max(200).optional(),
+  })
+  .refine((v) => (v.startTime === undefined) === (v.endTime === undefined), { path: ['endTime'], message: 'Indica las dos horas o ninguna' })
+  .refine((v) => !v.startTime || !v.endTime || v.startTime < v.endTime, { path: ['endTime'], message: 'La hora final debe ser posterior' });
+export type UnavailabilityInput = z.infer<typeof unavailabilitySchema>;
+
+export const unavailabilityQuerySchema = z.object({
+  from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+});
+
+export interface UnavailabilityDto {
+  id: string;
+  person: PersonRef;
+  date: string;
+  /** null = todo el día. */
+  startTime: string | null;
+  endTime: string | null;
+  note: string | null;
 }

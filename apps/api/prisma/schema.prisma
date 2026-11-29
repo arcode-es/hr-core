@@ -123,6 +123,9 @@ enum NotificationType {
   ALERT
   DOCUMENT_REMINDER
   CREDENTIAL_EXPIRING
+  SHIFT_SWAP_REQUESTED
+  SHIFT_SWAP_PENDING
+  SHIFT_SWAP_RESULT
 
   @@map("notification_type")
 }
@@ -208,6 +211,8 @@ model Organization {
   payrollImports    PayrollImport[]
   shiftPatterns     ShiftPattern[]
   credentials       Credential[]
+  shiftSwaps        ShiftSwap[]
+  unavailability    Unavailability[]
 
   @@map("organizations")
 }
@@ -271,6 +276,10 @@ model User {
   alertsResolved         Alert[]                  @relation("AlertResolver")
   payrollImports         PayrollImport[]
   credentials            Credential[]             @relation("CredentialUser")
+  swapsRequested         ShiftSwap[]              @relation("SwapRequester")
+  swapsOffered           ShiftSwap[]              @relation("SwapPeer")
+  swapsReviewed          ShiftSwap[]              @relation("SwapReviewer")
+  unavailability         Unavailability[]
   credentialsAdded       Credential[]             @relation("CredentialCreatedBy")
 
   @@map("users")
@@ -495,6 +504,8 @@ model Shift {
   location     Location?     @relation(fields: [locationId], references: [id], onDelete: SetNull)
   createdBy    User          @relation("ShiftCreatedBy", fields: [createdById], references: [id])
   timeEntries  TimeEntry[]
+  swaps        ShiftSwap[]   @relation("SwapShift")
+  swapsAsPeer  ShiftSwap[]   @relation("SwapPeerShift")
 
   @@index([userId, date])
   @@index([organizationId, date])
@@ -956,4 +967,72 @@ model Credential {
   @@index([organizationId, expiresOn])
   @@index([userId])
   @@map("credentials")
+}
+
+// ── Cambio de turnos y disponibilidad ───────────────────────────────────
+
+enum ShiftSwapStatus {
+  PENDING_PEER
+  PENDING_APPROVAL
+  APPROVED
+  DECLINED
+  REJECTED
+  CANCELLED
+  VOIDED
+
+  @@map("shift_swap_status")
+}
+
+/// Propuesta de ceder un turno a un compañero o intercambiarlo por uno suyo. Guarda cómo eran los turnos al
+/// proponerlo: si cambian antes de aprobarlo, el cambio deja de valer.
+model ShiftSwap {
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String          @map("organization_id") @db.Uuid
+  requesterId    String          @map("requester_id") @db.Uuid
+  peerId         String          @map("peer_id") @db.Uuid
+  shiftId        String          @map("shift_id") @db.Uuid
+  /// NULL = ceder el turno, sin recibir otro a cambio.
+  peerShiftId    String?         @map("peer_shift_id") @db.Uuid
+  status         ShiftSwapStatus @default(PENDING_PEER)
+  note           String?
+  shiftStart     DateTime        @map("shift_start") @db.Timestamptz(3)
+  shiftEnd       DateTime        @map("shift_end") @db.Timestamptz(3)
+  peerShiftStart DateTime?       @map("peer_shift_start") @db.Timestamptz(3)
+  peerShiftEnd   DateTime?       @map("peer_shift_end") @db.Timestamptz(3)
+  reviewerId     String?         @map("reviewer_id") @db.Uuid
+  reviewedAt     DateTime?       @map("reviewed_at") @db.Timestamptz(3)
+  reason         String?
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  requester    User         @relation("SwapRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  peer         User         @relation("SwapPeer", fields: [peerId], references: [id], onDelete: Cascade)
+  reviewer     User?        @relation("SwapReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  shift        Shift        @relation("SwapShift", fields: [shiftId], references: [id], onDelete: Cascade)
+  peerShift    Shift?       @relation("SwapPeerShift", fields: [peerShiftId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, status])
+  @@index([requesterId])
+  @@index([peerId])
+  @@map("shift_swaps")
+}
+
+/// Cuándo una persona no está disponible: un día entero (sin horas) o unas horas de ese día (hora local de la empresa).
+model Unavailability {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  date           DateTime @db.Date
+  startTime      String?  @map("start_time")
+  endTime        String?  @map("end_time")
+  note           String?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, date])
+  @@index([userId, date])
+  @@map("unavailability")
 }

@@ -8,6 +8,9 @@ import { AbsencesService } from './absences/absences.service';
 import { HolidaysProvider, NagerHolidaysProvider } from './absences/holidays.provider';
 import { HolidaysService } from './absences/holidays.service';
 import { AccountController } from './account/account.controller';
+import { AvailabilityService } from './swaps/availability.service';
+import { AvailabilityController, SwapsController } from './swaps/swaps.controller';
+import { SwapsService } from './swaps/swaps.service';
 import { CalendarController } from './calendar/calendar.controller';
 import { CalendarService } from './calendar/calendar.service';
 import { CredentialsController } from './credentials/credentials.controller';
@@ -80,7 +83,7 @@ import { TimeService } from './time/time.service';
     AuthModule,
     JwtModule.register({}),
   ],
-  controllers: [HealthController, MetaController, AccountController, OrganizationsController, LocationsController, GeoController, TimeController, ShiftsController, ExpensesController, DocumentsController, ReportsController, DashboardController, PrivacyController, AbsencesController, KioskController, AlertsController, ShiftPatternsController, CalendarController, CredentialsController],
-  providers: [OrganizationsService, DepartmentsService, LocationsService, GeoService, TimeService, CorrectionsService, ShiftsService, ShiftPatternsService, HoursService, ExpensesService, DocumentsService, DocumentJobsService, PayrollService, ReportsService, ManagementReportsService, DemoService, InstallService, PrivacyService, AbsencesService, HolidaysService, KioskService, AlertsService, CalendarService, CredentialsService, { provide: HolidaysProvider, useClass: NagerHolidaysProvider }, { provide: APP_GUARD, useClass: ThrottlerGuard }],
+  controllers: [HealthController, MetaController, AccountController, OrganizationsController, LocationsController, GeoController, TimeController, ShiftsController, ExpensesController, DocumentsController, ReportsController, DashboardController, PrivacyController, AbsencesController, KioskController, AlertsController, ShiftPatternsController, CalendarController, CredentialsController, SwapsController, AvailabilityController],
+  providers: [OrganizationsService, DepartmentsService, LocationsService, GeoService, TimeService, CorrectionsService, ShiftsService, ShiftPatternsService, HoursService, ExpensesService, DocumentsService, DocumentJobsService, PayrollService, ReportsService, ManagementReportsService, DemoService, InstallService, PrivacyService, AbsencesService, HolidaysService, KioskService, AlertsService, CalendarService, CredentialsService, SwapsService, AvailabilityService, { provide: HolidaysProvider, useClass: NagerHolidaysProvider }, { provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}

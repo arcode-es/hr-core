@@ -29,8 +29,9 @@ Se instala con Docker en un servidor tuyo: **los datos de tu plantilla no salen 
 - **Fichaje:** entrada, pausas y salida con comprobación de ubicación; código QR en la entrada; quiosco en una
   tableta con PIN o tarjeta; funciona sin cobertura; foto opcional; correcciones con aprobación y registro de quién
   cambió qué; nota de relevo para el siguiente turno.
-- **Horarios:** cuadrante semanal y mensual por centro de trabajo, turnos rotativos y bolsa de horas (ordinarias,
-  extra, nocturnas y de desplazamiento), con calendario iCal para el móvil de cada persona.
+- **Horarios:** cuadrante semanal y mensual por centro de trabajo, turnos rotativos, cambios de turno entre compañeros
+  con aprobación, disponibilidad y bolsa de horas (ordinarias, extra, nocturnas y de desplazamiento), con calendario
+  iCal para el móvil de cada persona.
 - **Ausencias:** vacaciones, asuntos propios, bajas y permisos con aprobación, calendario del equipo y festivos.
 - **Gastos:** foto del ticket, kilometraje, aprobación y liquidación, imputados a cada obra.
 - **Documentos:** contratos y comunicados con firma en el móvil, reparto de nóminas desde un solo PDF y registro de
