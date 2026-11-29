@@ -230,6 +230,13 @@ model User {
   lastLoginAt     DateTime? @map("last_login_at") @db.Timestamptz(3)
   /// Qué avisos quiere recibir también por correo (EmailPrefs en @hr/shared).
   emailPrefs      Json      @default("{}") @map("email_prefs")
+  /// Doble factor (TOTP): secreto cifrado (SecretBox); se guarda al configurarlo y vale cuando hay fecha de activación.
+  totpSecret         String?   @map("totp_secret")
+  totpEnabledAt      DateTime? @map("totp_enabled_at") @db.Timestamptz(3)
+  /// Último paso de 30 s aceptado: un código ya usado no vale otra vez.
+  totpLastStep       Int?      @map("totp_last_step")
+  /// Códigos de recuperación de un solo uso (hash argon2).
+  totpRecoveryHashes String[]  @default([]) @map("totp_recovery_hashes")
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 

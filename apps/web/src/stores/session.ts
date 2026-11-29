@@ -1,5 +1,5 @@
 import type {
-  AuthResponse,
+  SessionResponse,
   LoginInput,
   MeResponse,
   RegisterInput,
@@ -70,7 +70,7 @@ export const useSession = create<SessionState>((set, get) => {
     setOutboxUser(me.user.id);
   };
 
-  const enter = async (res: AuthResponse): Promise<void> => {
+  const enter = async (res: SessionResponse): Promise<void> => {
     setAccessToken(res.accessToken);
     applyMe(await api<MeResponse>('/me'));
   };
@@ -119,10 +119,10 @@ export const useSession = create<SessionState>((set, get) => {
       }
     },
 
-    login: async (dto) => enter(await api<AuthResponse>('/auth/login', { method: 'POST', body: dto, auth: false })),
+    login: async (dto) => enter(await api<SessionResponse>('/auth/login', { method: 'POST', body: dto, auth: false })),
 
     register: async (dto) =>
-      enter(await api<AuthResponse>('/auth/register', { method: 'POST', body: dto, auth: false })),
+      enter(await api<SessionResponse>('/auth/register', { method: 'POST', body: dto, auth: false })),
 
     logout: async () => {
       await api('/auth/logout', { method: 'POST', auth: false }).catch(() => undefined);

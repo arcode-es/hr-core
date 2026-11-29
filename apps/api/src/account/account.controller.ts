@@ -17,6 +17,7 @@ const toProfile = (u: User): UserProfile => ({
   timezone: u.timezone,
   isSuperadmin: u.isSuperadmin,
   emailVerified: u.emailVerifiedAt !== null,
+  mfaEnabled: u.totpEnabledAt !== null,
 });
 
 @AllowReadOnly()

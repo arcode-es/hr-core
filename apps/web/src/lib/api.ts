@@ -1,4 +1,4 @@
-import type { AuthResponse, ErrorCode } from '@hr/shared';
+import type { ErrorCode, SessionResponse } from '@hr/shared';
 import { saveBlob } from './download';
 
 export const API_URL: string = import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api/v1';
@@ -72,7 +72,7 @@ export function refreshSession(): Promise<RefreshResult> {
       const res = await raw('/auth/refresh', { method: 'POST', auth: false });
       if (res.status >= 500) return 'offline';
       if (!res.ok) return 'denied';
-      accessToken = ((await res.json()) as AuthResponse).accessToken;
+      accessToken = ((await res.json()) as SessionResponse).accessToken;
       return 'ok';
     } catch {
       return 'offline';

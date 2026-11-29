@@ -116,6 +116,7 @@ export class OrganizationsService {
       vacationDays: s.vacationDays,
       vacationUnit: s.vacationUnit,
       requirePhotoOnClock: s.requirePhotoOnClock,
+      requireMfaForManagers: s.requireMfaForManagers,
       lateToleranceMinutes: s.lateToleranceMinutes,
       alertsEnabled: s.alertsEnabled,
       missedClockInMinutes: s.missedClockInMinutes,
