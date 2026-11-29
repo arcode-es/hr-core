@@ -159,8 +159,9 @@ access. They need Chromium and Playwright installed.
   applies it exactly once (`clock_events`, `expenses.client_uuid`). An offline clock-in keeps its real time, bounded by
   the server, and is flagged as such. The service worker caches the app so it opens without a network; Background Sync
   is not used because it does not exist on iOS.
-- **Reports.** Generated on demand, in Spanish and in the company's time zone; they only include approved workdays. CSV
-  neutralises cells that would start a formula.
+- **Reports.** Generated on demand, in the language of the requester's app (`?lang=es|en`; otherwise their account's
+  language) and in the company's time zone; they only include approved workdays. In English, CSV uses "," and a decimal
+  point. CSV neutralises cells that would start a formula.
 - **Installation types.** `DEPLOY_MODE=demo` is the public demo (no sign-up or email, one-click access, reset every
   night); `client` is a client's server (one company, sign-up by invitation only); `open` is open sign-up with email
   verification. See [advanced.md](advanced.md).

@@ -933,6 +933,8 @@ export const reportQuerySchema = z.object({
   /** Solo quien supervisa: informe de otra persona del equipo. */
   userId: z.string().uuid().optional(),
   format: z.enum(['pdf', 'xlsx', 'csv']).default('pdf'),
+  /** Idioma del informe; si no se indica, el de la cuenta de quien lo pide. */
+  lang: z.enum(['es', 'en']).optional(),
 });
 export type ReportQuery = z.infer<typeof reportQuerySchema>;
 
@@ -940,6 +942,7 @@ export type ReportQuery = z.infer<typeof reportQuerySchema>;
 export const teamReportQuerySchema = z.object({
   month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
   format: z.enum(['pdf', 'xlsx']).default('xlsx'),
+  lang: z.enum(['es', 'en']).optional(),
 });
 export type TeamReportQuery = z.infer<typeof teamReportQuerySchema>;
 
@@ -1336,10 +1339,12 @@ export type KioskClockInput = z.infer<typeof kioskClockSchema>;
 export const payrollExportQuerySchema = z.object({
   month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
   format: z.enum(['xlsx', 'csv']).default('xlsx'),
+  lang: z.enum(['es', 'en']).optional(),
 });
 export type PayrollExportQuery = z.infer<typeof payrollExportQuerySchema>;
 
-export const siteCostQuerySchema = z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/) });
+export const siteCostQuerySchema = z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/), lang: z.enum(['es', 'en']).optional() });
+export type SiteCostQuery = z.infer<typeof siteCostQuerySchema>;
 
 /** Horas, coste estimado y gastos de una ubicación en un mes (o lo que no tiene ubicación). */
 export interface SiteCostRow {

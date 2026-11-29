@@ -9,12 +9,23 @@ import { AppModule } from '../app.module';
 import { GeoService } from '../geo/geo.service';
 import { setupApp } from '../setup';
 import { csv } from './format';
+import { dayOffText, reportLang, TEXT } from './text';
 
 // JPEG 1×1 real, para que el anexo de fotos pueda incrustarlo.
 const JPEG = Buffer.from(
   '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/yQALCAABAAEBAREA/8wABgAQEAX/2gAIAQEAAD8A0s8g/9k=',
   'base64',
 );
+
+/** Texto de todas las páginas de un PDF (para comprobar el idioma). */
+async function pdfText(buffer: Buffer): Promise<string> {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const pdfjs = require('pdfjs-dist/legacy/build/pdf.js') as typeof import('pdfjs-dist');
+  const pdf = await pdfjs.getDocument({ data: new Uint8Array(buffer), verbosity: 0 }).promise;
+  const out: string[] = [];
+  for (let i = 1; i <= pdf.numPages; i++) out.push((await (await pdf.getPage(i)).getTextContent()).items.map((x) => ('str' in x ? x.str : '')).join(' '));
+  return out.join('\n');
+}
 
 describe('Informes', () => {
   let app: INestApplication;
@@ -192,6 +203,89 @@ describe('Informes', () => {
     expect(personal.body.toString('utf8')).not.toContain('02/03/2026');
     expect(personal.body.toString('utf8')).toContain('Registro personal');
   });
+
+  it('[inglés] registro de jornada en PDF, detallado, Excel y CSV en inglés si se pide', async () => {
+    const pdf = await report('timesheet', worker, { lang: 'en' }).expect(200);
+    expect(pdf.headers['content-disposition']).toBe('attachment; filename="time-record-2026-03-luis-pena-soler.pdf"');
+    expect((await PDFDocument.load(pdf.body)).getTitle()).toContain('Time record 2026-03');
+    const text = await pdfText(pdf.body);
+    expect(text).toContain('Time record');
+    expect(text).toContain('March 2026');
+    expect(text).toContain('Workers');
+    // El texto legal cita la ley por su nombre en español (Estatuto de los Trabajadores): es a propósito.
+    expect(text).not.toMatch(/Registro de jornada|Trabajador\/a|Firma/);
+
+    const detail = await report('timesheet-detail', worker, { lang: 'en' }).expect(200);
+    expect(detail.headers['content-disposition']).toContain('detailed-time-record-2026-03-luis-pena-soler.pdf');
+    const detailText = await pdfText(detail.body);
+    expect(detailText).toContain('Detailed time record');
+    expect(detailText).not.toMatch(/Informe detallado|Cronómetro|Fecha/);
+
+    const xlsx = await report('timesheet', worker, { format: 'xlsx', lang: 'en' }).expect(200);
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(xlsx.body);
+    expect(wb.worksheets[0]!.name).toBe('Time record');
+    const rows: unknown[][] = [];
+    wb.worksheets[0]!.eachRow((r) => rows.push(r.values as unknown[]));
+    expect(rows.some((r) => r[1] === 'Date')).toBe(true);
+    expect(rows.some((r) => r[1] === 'Employee')).toBe(true);
+
+    const csvText = (await report('timesheet', worker, { format: 'csv', lang: 'en' }).expect(200)).body.toString('utf8');
+    // Separador «,» y punto decimal: lo que espera una hoja de cálculo en inglés.
+    expect(csvText).toContain('Date,Type,Start,End,Hours');
+    expect(csvText).toContain('02/03/2026,Work,08:00:00,13:00:00,5,Manual');
+    expect(csvText).toContain('Break (meal)');
+    expect(csvText).toContain(',0.75,');
+  });
+
+  it('[inglés] liquidación de gastos en inglés si se pide', async () => {
+    const pdf = await report('expenses', worker, { lang: 'en' }).expect(200);
+    expect(pdf.headers['content-disposition']).toContain('expense-report-2026-03-luis-pena-soler.pdf');
+    const text = await pdfText(pdf.body);
+    expect(text).toContain('Expense and allowance report');
+    expect(text).toContain('€23.90');
+    expect(text).not.toMatch(/Liquidación|Importe|Rechazado/);
+
+    const xlsx = await report('expenses', worker, { format: 'xlsx', lang: 'en' }).expect(200);
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(xlsx.body);
+    expect(wb.worksheets[0]!.name).toBe('Expenses');
+    const values: unknown[][] = [];
+    wb.worksheets[0]!.eachRow((r) => values.push(r.values as unknown[]));
+    expect(values.find((r) => r[1] === 'To be reimbursed')?.[12]).toBe(23.9);
+    expect(values.find((r) => r[1] === 'Total excluding rejected')?.[12]).toBe(55.1);
+
+    const csvText = (await report('expenses', worker, { format: 'csv', lang: 'en' }).expect(200)).body.toString('utf8');
+    expect(csvText).toContain(',23.9,EUR,Yes,Comida con cliente');
+    expect(csvText).toContain('Rejected');
+  });
+
+  it('[inglés] registro de toda la plantilla en inglés si se pide', async () => {
+    const xlsx = await report('team-timesheet', boss, { format: 'xlsx', lang: 'en' }).expect(200);
+    expect(xlsx.headers['content-disposition']).toContain('team-time-record-2026-03.xlsx');
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(xlsx.body);
+    expect(wb.worksheets[0]!.name).toBe('Summary');
+    const pdf = await report('team-timesheet', boss, { format: 'pdf', lang: 'en' }).expect(200);
+    expect(await pdfText(pdf.body)).toContain('Time record');
+  });
+
+  it('[inglés] sin indicarlo, el informe sale en el idioma de quien lo pide', async () => {
+    await http.patch('/api/v1/me').set(as(worker)).send({ locale: 'en' }).expect(200);
+    try {
+      const res = await report('timesheet', worker, { format: 'csv' }).expect(200);
+      expect(res.headers['content-disposition']).toContain('time-record-2026-03-luis-pena-soler.csv');
+      // Y se puede pedir en español aunque la cuenta esté en inglés.
+      const es = await report('timesheet', worker, { format: 'csv', lang: 'es' }).expect(200);
+      expect(es.headers['content-disposition']).toContain('registro-jornada-2026-03-luis-pena-soler.csv');
+    } finally {
+      await http.patch('/api/v1/me').set(as(worker)).send({ locale: 'es' }).expect(200);
+    }
+  });
+
+  it('[inglés] un idioma desconocido se rechaza', async () => {
+    await report('timesheet', worker, { lang: 'fr' }).expect(400);
+  });
 });
 
 describe('csv', () => {
@@ -205,5 +299,25 @@ describe('csv', () => {
   });
   it('neutraliza las celdas que empezarían una fórmula', () => {
     expect(csv([['=1+1', '+34 600', '-5', '@cmd', 'normal']]).toString('utf8')).toContain(`'=1+1;'+34 600;'-5;'@cmd;normal`);
+  });
+});
+
+describe('textos de los informes', () => {
+  it('días libres en el idioma del informe', () => {
+    expect(dayOffText(TEXT.en, { absence: 'VACATION' })).toBe('Vacation');
+    expect(dayOffText(TEXT.es, { absence: 'SICK_LEAVE' })).toBe('Baja médica');
+    expect(dayOffText(TEXT.en, { holiday: 'Día de Andalucía' })).toBe('Holiday: Día de Andalucía');
+    expect(dayOffText(TEXT.es, null)).toBe('');
+  });
+
+  it('CSV en inglés: comas, punto decimal y comillas donde haga falta', () => {
+    const text = csv([['Bar, Pepe', 1.5, 'normal']], 'en').toString('utf8').replace(/^﻿/, '');
+    expect(text).toBe('"Bar, Pepe",1.5,normal\r\n');
+  });
+
+  it('el idioma por defecto es el de la cuenta', () => {
+    expect(reportLang(undefined, 'en')).toBe('en');
+    expect(reportLang(undefined, 'fr')).toBe('es');
+    expect(reportLang('es', 'en')).toBe('es');
   });
 });

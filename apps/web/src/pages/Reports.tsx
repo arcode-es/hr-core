@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Banknote, ChevronLeft, ChevronRight, ClipboardList, FileSpreadsheet, FileText, type LucideIcon, MapPinned, Receipt, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, apiDownload } from '../lib/api';
+import { api, apiDownload, reportLang } from '../lib/api';
 import { addMonths, startOfMonth } from '../lib/dates';
 import { errorMessage } from '../lib/errors';
 import { useSession, useWorkspace } from '../stores/session';
@@ -52,14 +52,16 @@ export function Reports() {
 
   const download = async (report: ReportDef, format: Format): Promise<void> => {
     const id = `${report.key}.${format}`;
+    // Los informes salen en el idioma en que se está usando la app.
+    const lang = `&lang=${reportLang(i18n.resolvedLanguage)}`;
     setBusy(id);
     try {
       if (report.key === 'payroll') {
-        await apiDownload(`/reports/payroll-export?month=${monthParam}&format=${format}`, `gestoria-${monthParam}.${format}`);
+        await apiDownload(`/reports/payroll-export?month=${monthParam}&format=${format}${lang}`, `gestoria-${monthParam}.${format}`);
       } else if (report.key === 'team') {
-        await apiDownload(`/reports/team-timesheet?month=${monthParam}&format=${format}`, `registro-jornada-plantilla-${monthParam}.${format}`);
+        await apiDownload(`/reports/team-timesheet?month=${monthParam}&format=${format}${lang}`, `registro-jornada-plantilla-${monthParam}.${format}`);
       } else {
-        const query = `month=${monthParam}&format=${format}${userId ? `&userId=${userId}` : ''}`;
+        const query = `month=${monthParam}&format=${format}${userId ? `&userId=${userId}` : ''}${lang}`;
         await apiDownload(`/reports/${report.key}?${query}`, `${report.key}-${monthParam}.${format}`);
       }
     } catch (e) {

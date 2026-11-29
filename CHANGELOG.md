@@ -7,6 +7,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 ### Añadido / Added
 
 - **Doble factor (TOTP)** con una app de códigos y 10 códigos de recuperación; la empresa puede exigirlo a administración y responsables, y administración puede quitárselo a quien pierda el móvil. / **Two-factor authentication (TOTP)** with an authenticator app and 10 recovery codes; companies can require it for admins and managers, and admins can remove it for someone who lost their phone. (#15)
+- **Informes en inglés**: registro de jornada, informe detallado, gastos, registro de la plantilla, archivo para la gestoría y coste por obra salen en el idioma de la app de quien los pide. / **Reports in English**: time record, detailed record, expenses, all-staff record, payroll export and cost per site come out in the language of the requester's app. (#37)
 
 ## [1.1.0] - 2026-11-29
 
