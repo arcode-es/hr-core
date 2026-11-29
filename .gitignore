@@ -15,3 +15,6 @@ playwright-report/
 entregas/
 .env.*
 !.env.example
+
+# Web de la documentación generada (docs/web/)
+/sitio/

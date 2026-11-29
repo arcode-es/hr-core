@@ -71,7 +71,8 @@ Starting from scratch with a cloud server? → [Install on a VPS](docs/en/vps.md
 
 ## Documentation
 
-- [Full documentation](docs/en/README.md): install, [customize](docs/en/customize.md),
+- [Documentation website](https://arcode-es.github.io/hr-core/en/), with search, or the same pages here:
+  [full documentation](docs/en/README.md): install, [customize](docs/en/customize.md),
   [manage](docs/en/manage.md) (backups, updates, moving servers) and [troubleshooting](docs/en/troubleshooting.md).
 - PDF user guides to hand out: [staff](docs/manuales/user-guide-staff.pdf),
   [managers](docs/manuales/user-guide-managers.pdf) and [admins](docs/manuales/user-guide-admins.pdf)

@@ -1,0 +1,40 @@
+# Configuración común de la web de la documentación (una por idioma: es.yml y en.yml).
+# La publica .github/workflows/documentacion.yml en https://arcode-es.github.io/hr-core/
+repo_url: https://github.com/arcode-es/hr-core
+repo_name: arcode-es/hr-core
+copyright: HR-Core · AGPL-3.0 · <a href="https://arcode.es/HR-core/">arcode.es/HR-core</a>
+theme:
+  name: material
+  logo: https://raw.githubusercontent.com/arcode-es/hr-core/main/apps/web/public/icon-192.png
+  favicon: https://raw.githubusercontent.com/arcode-es/hr-core/main/apps/web/public/icon-192.png
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: blue
+      toggle: { icon: material/weather-night, name: Dark / Oscuro }
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: blue
+      toggle: { icon: material/weather-sunny, name: Light / Claro }
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.indexes
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+extra:
+  alternate:
+    - { name: Español, link: /hr-core/es/, lang: es }
+    - { name: English, link: /hr-core/en/, lang: en }
+hooks:
+  - enlaces.py
+markdown_extensions:
+  - admonition
+  - tables
+  - toc: { permalink: true }
+  - pymdownx.superfences
+  - pymdownx.highlight
+  - pymdownx.inlinehilite

@@ -1,0 +1,22 @@
+INHERIT: base.yml
+site_name: HR-Core · Documentación
+site_description: Instalar, personalizar y gestionar HR-Core, control horario de código abierto.
+site_url: https://arcode-es.github.io/hr-core/es/
+docs_dir: ../es
+site_dir: ../../sitio/es
+edit_uri: edit/main/docs/es/
+theme: { language: es }
+plugins:
+  - search: { lang: es }
+nav:
+  - Inicio: README.md
+  - Inicio rápido: inicio-rapido.md
+  - Instalar en un VPS: vps.md
+  - Con dominio y HTTPS: dominio.md
+  - Red privada con Tailscale: tailscale.md
+  - Personalizar: personalizar.md
+  - Gestionar: gestionar.md
+  - Opciones avanzadas: avanzado.md
+  - Problemas frecuentes: problemas.md
+  - Construir sobre HR-Core: construir.md
+  - Desarrollo y arquitectura: desarrollo.md

@@ -70,7 +70,8 @@ El instalador pregunta cómo llegará la plantilla y lo deja todo listo, con cop
 
 ## Documentación
 
-- [Documentación completa](docs/es/README.md): instalar, [personalizar](docs/es/personalizar.md),
+- [Web de la documentación](https://arcode-es.github.io/hr-core/es/), con buscador, o las mismas páginas aquí:
+  [documentación completa](docs/es/README.md): instalar, [personalizar](docs/es/personalizar.md),
   [gestionar](docs/es/gestionar.md) (copias, actualizaciones, cambiar de servidor) y
   [problemas frecuentes](docs/es/problemas.md).
 - Manuales de uso en PDF, para repartir: [trabajadores](docs/manuales/manual-trabajadores.pdf),
