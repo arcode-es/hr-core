@@ -8,6 +8,8 @@ import {
   forgotPasswordSchema,
   LoginInput,
   loginSchema,
+  MfaVerifyInput,
+  mfaVerifySchema,
   RegisterInput,
   registerSchema,
   ResetPasswordInput,
@@ -64,7 +66,21 @@ export class AuthController {
     @Meta() meta: RequestMeta,
     @Res({ passthrough: true }) res: Response,
   ): Promise<AuthResponse> {
-    return this.respond(res, await this.auth.login(dto, meta));
+    const result = await this.auth.login(dto, meta);
+    // Falta el código del doble factor: sin sesión ni cookie todavía.
+    if ('mfaRequired' in result) return result;
+    return this.respond(res, result);
+  }
+
+  @Post('mfa/verify')
+  @HttpCode(200)
+  @Throttle({ default: { limit: authLimit, ttl: 60_000 } })
+  async verifyMfa(
+    @Body(new ZodPipe(mfaVerifySchema)) dto: MfaVerifyInput,
+    @Meta() meta: RequestMeta,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<AuthResponse> {
+    return this.respond(res, await this.auth.verifyMfa(dto, meta));
   }
 
   @Post('refresh')
