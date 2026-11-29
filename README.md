@@ -13,7 +13,7 @@
 
 </div>
 
-![HR-Core admin home screen](docs/img/inicio.jpg)
+![HR-Core admin home screen](docs/img/en/inicio.jpg)
 
 HR-Core is a web app your staff use from their phones, with no app store needed, to clock in with location, check
 their schedule, request time off, upload receipts and sign documents. Managers approve timesheets and plan the
@@ -25,7 +25,7 @@ It runs with Docker on a server you control: **your staff's data never leaves yo
 
 ## Features
 
-![Clocking in, handover notes, schedule, expenses and signing on a phone](docs/img/movil.jpg)
+![Clocking in, handover notes, schedule, expenses and signing on a phone](docs/img/en/movil.jpg)
 
 - **Time tracking:** clock in, breaks and clock out with location checks; QR codes at the entrance; shared tablet
   kiosk with PIN or ID card; works offline; optional photo; approved corrections with a full audit trail; shift
@@ -44,7 +44,7 @@ It runs with Docker on a server you control: **your staff's data never leaves yo
 
 | Rota | Timesheet approval | Cost per site |
 |---|---|---|
-| ![Rota](docs/img/cuadrante.jpg) | ![Timesheet approval](docs/img/validar.jpg) | ![Cost per site](docs/img/coste-obra.jpg) |
+| ![Rota](docs/img/en/cuadrante.jpg) | ![Timesheet approval](docs/img/en/validar.jpg) | ![Cost per site](docs/img/en/coste-obra.jpg) |
 
 ## Install
 
