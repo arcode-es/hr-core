@@ -31,6 +31,10 @@ export const ALLOW_READ_ONLY = 'allowReadOnly';
  */
 export const AllowReadOnly = () => SetMetadata(ALLOW_READ_ONLY, true);
 
+export const ALLOW_WITHOUT_MFA = 'allowWithoutMfa';
+/** Ruta disponible aunque la empresa exija el doble factor y la persona aún no lo tenga (para poder configurarlo). */
+export const AllowWithoutMfa = () => SetMetadata(ALLOW_WITHOUT_MFA, true);
+
 export const CurrentUser = createParamDecorator(
   (_: unknown, ctx: ExecutionContext) => ctx.switchToHttp().getRequest<AppRequest>().user!,
 );

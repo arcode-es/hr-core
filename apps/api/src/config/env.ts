@@ -90,6 +90,8 @@ const schema = z.object({
   OCR_PROVIDER: z.enum(['mock']).default('mock'),
   /** Responsable del sitio, para el aviso legal y la política de privacidad. Sin nombre, las páginas lo piden. */
   LEGAL_NAME: z.string().default(''),
+  /** Nombre de la app en esta instalación: emisor de los códigos del doble factor. */
+  APP_NAME: z.string().trim().max(40).default('HR-Core'),
   LEGAL_TAX_ID: z.string().default(''),
   LEGAL_ADDRESS: z.string().default(''),
   LEGAL_EMAIL: z.string().default(''),
