@@ -47,8 +47,11 @@ test('sin conexión: fichar, reabrir la app, guardar un gasto y sincronizar sin 
   expect(days).toHaveLength(1);
   expect(days[0]!.endedAt).not.toBeNull();
   expect(days[0]!.segments.map((s) => `${s.entryType}:${s.syncedOffline}:${s.hasPosition}`)).toEqual(['WORK:true:true', 'BREAK:true:true', 'WORK:true:true']);
-  const month = new Date().toISOString().slice(0, 7);
-  const expenses = await apiCall<{ merchantName: string }[]>(m, 'GET', `/expenses?from=${month}-01&to=${month}-28`);
+  // Del día 1 al último del mes en curso (no al 28: un gasto de un día 29, 30 o 31 quedaba fuera).
+  const now = new Date();
+  const month = now.toISOString().slice(0, 7);
+  const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const expenses = await apiCall<{ merchantName: string }[]>(m, 'GET', `/expenses?from=${month}-01&to=${month}-${lastDay}`);
   expect(expenses.map((e) => e.merchantName)).toEqual(['Bar La Estación']);
   await m.reload();
   await m.getByRole('button', { expanded: false }).filter({ hasText: /min/ }).first().click();
