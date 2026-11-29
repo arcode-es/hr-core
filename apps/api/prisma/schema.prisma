@@ -235,8 +235,11 @@ model User {
   totpEnabledAt      DateTime? @map("totp_enabled_at") @db.Timestamptz(3)
   /// Último paso de 30 s aceptado: un código ya usado no vale otra vez.
   totpLastStep       Int?      @map("totp_last_step")
-  /// Códigos de recuperación de un solo uso (hash argon2).
+  /// Códigos de recuperación de un solo uso (hash sha256).
   totpRecoveryHashes String[]  @default([]) @map("totp_recovery_hashes")
+  /// Calendario iCal: la URL va firmada con la versión; regenerarlo o desactivarlo la sube y anula las anteriores.
+  calendarFeedEnabled Boolean  @default(false) @map("calendar_feed_enabled")
+  calendarFeedVersion Int      @default(0) @map("calendar_feed_version")
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 

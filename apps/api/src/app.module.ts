@@ -8,6 +8,8 @@ import { AbsencesService } from './absences/absences.service';
 import { HolidaysProvider, NagerHolidaysProvider } from './absences/holidays.provider';
 import { HolidaysService } from './absences/holidays.service';
 import { AccountController } from './account/account.controller';
+import { CalendarController } from './calendar/calendar.controller';
+import { CalendarService } from './calendar/calendar.service';
 import { AlertsController } from './alerts/alerts.controller';
 import { AlertsService } from './alerts/alerts.service';
 import { AuthModule } from './auth/auth.module';
@@ -76,7 +78,7 @@ import { TimeService } from './time/time.service';
     AuthModule,
     JwtModule.register({}),
   ],
-  controllers: [HealthController, MetaController, AccountController, OrganizationsController, LocationsController, GeoController, TimeController, ShiftsController, ExpensesController, DocumentsController, ReportsController, DashboardController, PrivacyController, AbsencesController, KioskController, AlertsController, ShiftPatternsController],
-  providers: [OrganizationsService, DepartmentsService, LocationsService, GeoService, TimeService, CorrectionsService, ShiftsService, ShiftPatternsService, HoursService, ExpensesService, DocumentsService, DocumentJobsService, PayrollService, ReportsService, ManagementReportsService, DemoService, InstallService, PrivacyService, AbsencesService, HolidaysService, KioskService, AlertsService, { provide: HolidaysProvider, useClass: NagerHolidaysProvider }, { provide: APP_GUARD, useClass: ThrottlerGuard }],
+  controllers: [HealthController, MetaController, AccountController, OrganizationsController, LocationsController, GeoController, TimeController, ShiftsController, ExpensesController, DocumentsController, ReportsController, DashboardController, PrivacyController, AbsencesController, KioskController, AlertsController, ShiftPatternsController, CalendarController],
+  providers: [OrganizationsService, DepartmentsService, LocationsService, GeoService, TimeService, CorrectionsService, ShiftsService, ShiftPatternsService, HoursService, ExpensesService, DocumentsService, DocumentJobsService, PayrollService, ReportsService, ManagementReportsService, DemoService, InstallService, PrivacyService, AbsencesService, HolidaysService, KioskService, AlertsService, CalendarService, { provide: HolidaysProvider, useClass: NagerHolidaysProvider }, { provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}

@@ -71,7 +71,7 @@ docker compose exec api node dist/cli.js mfa-reset --email jefa@tuempresa.es
 
 Quita el doble factor y el bloqueo por intentos fallidos; al entrar puede configurarlo de nuevo.
 
-**No cambies `JWT_ACCESS_SECRET` a la ligera.** Las claves del doble factor se guardan cifradas con `MFA_ENCRYPTION_KEY` o, si no la defines, con `JWT_ACCESS_SECRET`. Si cambias ese secreto, los códigos de la app dejan de valer (los de recuperación siguen sirviendo). Define `MFA_ENCRYPTION_KEY` (`openssl rand -base64 48`) para poder rotar los secretos de sesión.
+**No cambies `JWT_ACCESS_SECRET` a la ligera.** Si no defines `MFA_ENCRYPTION_KEY`, también firma las direcciones del calendario de cada persona, que dejarían de funcionar. Las claves del doble factor se guardan cifradas con `MFA_ENCRYPTION_KEY` o, si no la defines, con `JWT_ACCESS_SECRET`. Si cambias ese secreto, los códigos de la app dejan de valer (los de recuperación siguen sirviendo). Define `MFA_ENCRYPTION_KEY` (`openssl rand -base64 48`) para poder rotar los secretos de sesión.
 
 ### ¿Dónde pido ayuda?
 

@@ -162,6 +162,11 @@ access. They need Chromium and Playwright installed.
 - **Reports.** Generated on demand, in the language of the requester's app (`?lang=es|en`; otherwise their account's
   language) and in the company's time zone; they only include approved workdays. In English, CSV uses "," and a decimal
   point. CSV neutralises cells that would start a formula.
+- **iCal calendar.** Each person can turn on, in Settings, a private URL `…/api/v1/calendar/<id>/<signature>.ics` with
+  their published shifts and their absences (approved and pending) from 90 days back to a year ahead. The signature is an
+  HMAC of `id:version` with a key derived from `MFA_ENCRYPTION_KEY` or `JWT_ACCESS_SECRET`: no secret is stored, and
+  regenerating or turning it off bumps the version and voids earlier URLs. Only companies where the person is still
+  active are included.
 - **Installation types.** `DEPLOY_MODE=demo` is the public demo (no sign-up or email, one-click access, reset every
   night); `client` is a client's server (one company, sign-up by invitation only); `open` is open sign-up with email
   verification. See [advanced.md](advanced.md).
