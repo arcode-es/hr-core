@@ -60,6 +60,9 @@ export const NotificationType = values(
   'ALERT',
   'DOCUMENT_REMINDER',
   'CREDENTIAL_EXPIRING',
+  'SHIFT_SWAP_REQUESTED',
+  'SHIFT_SWAP_PENDING',
+  'SHIFT_SWAP_RESULT',
 );
 export type NotificationType = keyof typeof NotificationType;
 
@@ -288,6 +291,9 @@ export const EMAIL_GROUP: Record<NotificationType, Exclude<keyof EmailPrefs, 'di
   DOCUMENT_SIGNED: 'documents',
   DOCUMENT_REMINDER: 'documents',
   CREDENTIAL_EXPIRING: 'documents',
+  SHIFT_SWAP_REQUESTED: 'pending',
+  SHIFT_SWAP_PENDING: 'pending',
+  SHIFT_SWAP_RESULT: 'requests',
   INVITATION: null,
   ABSENCE_PENDING: 'pending',
   ABSENCE_REVIEWED: 'requests',
