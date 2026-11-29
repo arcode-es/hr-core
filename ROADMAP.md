@@ -19,16 +19,22 @@ Publicada el 29 de noviembre de 2026 ([cambios](CHANGELOG.md)).
 
 ## 1.2 · Más seguro y más cómodo
 
-- Doble factor (TOTP) para administración y responsables.
-- Lectura automática de tickets (OCR) con un motor que funcione en el propio servidor.
-- Calendario de turnos y ausencias suscribible (iCal) para el móvil o Outlook.
+- **Doble factor (TOTP)** para administración y responsables ([#15](https://github.com/arcode-es/hr-core/issues/15)).
+- **Informes PDF en inglés** ([#37](https://github.com/arcode-es/hr-core/issues/37)).
+- **Calendario suscribible (iCal)** de turnos y ausencias para el móvil o Outlook ([#17](https://github.com/arcode-es/hr-core/issues/17)).
+- **Caducidad de documentos y formaciones**: reconocimientos médicos, prevención de riesgos, carnés ([#35](https://github.com/arcode-es/hr-core/issues/35)).
+- **Cambio de turnos entre compañeros y disponibilidad** ([#36](https://github.com/arcode-es/hr-core/issues/36)).
+- **Canal de denuncias** (Ley 2/2023, empresas de 50 o más personas) ([#34](https://github.com/arcode-es/hr-core/issues/34)).
+- **Lectura automática de tickets (OCR)** con un motor que funcione en el propio servidor ([#16](https://github.com/arcode-es/hr-core/issues/16)).
 
-## 1.3 · Para construir encima
+## 1.3 · Para gestorías y para construir encima
 
-- **API pública** con claves por empresa y documentación OpenAPI.
-- **Webhooks**: avisar a otras herramientas cuando alguien ficha, pide una ausencia o firma un documento.
-- **Servidor MCP** sobre esa misma API, para gestionar los RR. HH. desde la IA de cada empresa (Claude, ChatGPT…).
-- Exportación directa a programas de nóminas habituales en España.
+- **Compensar horas extra con descanso y reglas de convenio** ([#39](https://github.com/arcode-es/hr-core/issues/39)).
+- **Registro retributivo y brecha salarial** (RD 902/2020) ([#38](https://github.com/arcode-es/hr-core/issues/38)).
+- **API pública** con claves por empresa y documentación OpenAPI ([#18](https://github.com/arcode-es/hr-core/issues/18)).
+- **Webhooks**: avisar a otras herramientas cuando alguien ficha, pide una ausencia o firma un documento ([#19](https://github.com/arcode-es/hr-core/issues/19)).
+- **Servidor MCP** sobre esa misma API, para gestionar los RR. HH. desde la IA de cada empresa (Claude, ChatGPT…) ([#40](https://github.com/arcode-es/hr-core/issues/40)).
+- Exportación directa a programas de nóminas habituales en España ([#20](https://github.com/arcode-es/hr-core/issues/20)).
 
 ## 2.0 · Una base para tu herramienta de RR. HH.
 
@@ -57,16 +63,22 @@ Released on 29 November 2026 ([changes](CHANGELOG.md)).
 
 ### 1.2 · Safer and easier
 
-- Two-factor authentication (TOTP) for admins and managers.
-- Automatic receipt reading (OCR) with an engine that runs on your own server.
-- Subscribable shifts and absences calendar (iCal) for phones or Outlook.
+- **Two-factor authentication (TOTP)** for admins and managers ([#15](https://github.com/arcode-es/hr-core/issues/15)).
+- **Reports in English** ([#37](https://github.com/arcode-es/hr-core/issues/37)).
+- **Subscribable calendar (iCal)** of shifts and time off for phones or Outlook ([#17](https://github.com/arcode-es/hr-core/issues/17)).
+- **Document and training expiry**: medical check-ups, health and safety, licences ([#35](https://github.com/arcode-es/hr-core/issues/35)).
+- **Shift swaps between colleagues and availability** ([#36](https://github.com/arcode-es/hr-core/issues/36)).
+- **Whistleblowing channel** (Spanish Law 2/2023, companies with 50+ people) ([#34](https://github.com/arcode-es/hr-core/issues/34)).
+- **Automatic receipt reading (OCR)** with an engine that runs on your own server ([#16](https://github.com/arcode-es/hr-core/issues/16)).
 
-### 1.3 · Build on top of it
+### 1.3 · For payroll providers and for building on top
 
-- **Public API** with per-company keys and OpenAPI documentation.
-- **Webhooks** to notify other tools when someone clocks in, requests leave or signs a document.
-- **MCP server** on top of that API, to manage HR from each company's own AI assistant (Claude, ChatGPT…).
-- Direct export to common Spanish payroll software.
+- **Overtime as time off and collective agreement rules** ([#39](https://github.com/arcode-es/hr-core/issues/39)).
+- **Pay register and gender pay gap** (RD 902/2020) ([#38](https://github.com/arcode-es/hr-core/issues/38)).
+- **Public API** with per-company keys and OpenAPI documentation ([#18](https://github.com/arcode-es/hr-core/issues/18)).
+- **Webhooks** to notify other tools when someone clocks in, requests leave or signs a document ([#19](https://github.com/arcode-es/hr-core/issues/19)).
+- **MCP server** on top of that API, to manage HR from each company's own AI assistant (Claude, ChatGPT…) ([#40](https://github.com/arcode-es/hr-core/issues/40)).
+- Direct export to common Spanish payroll software ([#20](https://github.com/arcode-es/hr-core/issues/20)).
 
 ### 2.0 · A foundation for your HR tool
 
