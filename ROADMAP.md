@@ -9,7 +9,9 @@ tiene su incidencia para comentar o ayudar.
 Publicamos una versión **cada mes** como mínimo (arreglos y mejoras pequeñas) y una con funciones nuevas cuando
 estén listas. Los cambios de cada una están en el [CHANGELOG](CHANGELOG.md).
 
-## 1.1 · Para todo el mundo
+## 1.1 · Para todo el mundo ✓
+
+Publicada el 29 de noviembre de 2026 ([cambios](CHANGELOG.md)).
 
 - Interfaz, manifiesto de la app instalable y manuales en inglés ([#11](https://github.com/arcode-es/hr-core/issues/11), [#12](https://github.com/arcode-es/hr-core/issues/12), [#13](https://github.com/arcode-es/hr-core/issues/13)).
 - Más idiomas, empezando por los que pida la comunidad ([#9](https://github.com/arcode-es/hr-core/issues/9)).
@@ -25,6 +27,7 @@ estén listas. Los cambios de cada una están en el [CHANGELOG](CHANGELOG.md).
 
 - **API pública** con claves por empresa y documentación OpenAPI.
 - **Webhooks**: avisar a otras herramientas cuando alguien ficha, pide una ausencia o firma un documento.
+- **Servidor MCP** sobre esa misma API, para gestionar los RR. HH. desde la IA de cada empresa (Claude, ChatGPT…).
 - Exportación directa a programas de nóminas habituales en España.
 
 ## 2.0 · Una base para tu herramienta de RR. HH.
@@ -44,7 +47,9 @@ has an issue where you can comment or help.
 We ship a release **every month** at least (fixes and small improvements), plus feature releases when they are
 ready. Every change is listed in the [CHANGELOG](CHANGELOG.md).
 
-### 1.1 · For everyone
+### 1.1 · For everyone ✓
+
+Released on 29 November 2026 ([changes](CHANGELOG.md)).
 
 - English UI, installable-app manifest and user guides ([#11](https://github.com/arcode-es/hr-core/issues/11), [#12](https://github.com/arcode-es/hr-core/issues/12), [#13](https://github.com/arcode-es/hr-core/issues/13)).
 - More languages, starting with the ones the community asks for ([#9](https://github.com/arcode-es/hr-core/issues/9)).
@@ -60,6 +65,7 @@ ready. Every change is listed in the [CHANGELOG](CHANGELOG.md).
 
 - **Public API** with per-company keys and OpenAPI documentation.
 - **Webhooks** to notify other tools when someone clocks in, requests leave or signs a document.
+- **MCP server** on top of that API, to manage HR from each company's own AI assistant (Claude, ChatGPT…).
 - Direct export to common Spanish payroll software.
 
 ### 2.0 · A foundation for your HR tool
