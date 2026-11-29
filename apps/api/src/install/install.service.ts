@@ -80,4 +80,18 @@ export class InstallService {
     ]);
     return this.mail.link(`/reset-password?token=${token}`);
   }
+
+  /**
+   * Quita el doble factor de una cuenta desde el servidor: para quien ha perdido el móvil y los códigos y no
+   * tiene a nadie en administración que pueda hacerlo (o trabaja en varias empresas). Levanta también el bloqueo.
+   */
+  async resetMfa(emailInput: string): Promise<void> {
+    const email = emailInput.trim().toLowerCase();
+    const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true } });
+    if (!user) throw new Error(`No hay ninguna cuenta con el correo ${email}`);
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { totpSecret: null, totpEnabledAt: null, totpLastStep: null, totpRecoveryHashes: [], failedLogins: 0, lockedUntil: null },
+    });
+  }
 }

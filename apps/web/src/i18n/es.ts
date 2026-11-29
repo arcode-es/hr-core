@@ -1244,6 +1244,7 @@ export const es = {
     back: 'Volver',
     requiredTitle: 'Configura el doble factor',
     requiredSubtitle: 'Tu empresa lo exige para administración y responsables. Solo se hace una vez.',
+    otherWorkspace: 'Mientras tanto puedes seguir en tus otras empresas:',
   },
   errors: {
     NETWORK: 'Sin conexión con el servidor. Comprueba tu red.',
@@ -1285,6 +1286,7 @@ export const es = {
     MFA_SETUP_REQUIRED: 'Tu empresa exige el doble factor. Configúralo para seguir.',
     MFA_ALREADY_ENABLED: 'El doble factor ya está activo.',
     MFA_NOT_ENABLED: 'El doble factor no está activo.',
+    MFA_RESET_ELSEWHERE: 'Esta persona también trabaja en otra empresa (o administra el servidor): el doble factor se le quita desde el servidor, con la orden mfa-reset.',
     ACCOUNT_DELETE_DISABLED: 'En este servidor la baja la gestiona tu empresa. Habla con tu responsable.',
     HOLIDAYS_UNAVAILABLE: 'No se han podido traer los festivos oficiales ahora. Inténtalo más tarde o añádelos a mano.',
     ABSENCE_LOCKED: 'Esta ausencia ya no se puede anular.',

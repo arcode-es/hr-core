@@ -92,6 +92,8 @@ const schema = z.object({
   LEGAL_NAME: z.string().default(''),
   /** Nombre de la app en esta instalación: emisor de los códigos del doble factor. */
   APP_NAME: z.string().trim().max(40).default('HR-Core'),
+  /** Clave para cifrar los secretos del doble factor. Opcional: sin ella se deriva de JWT_ACCESS_SECRET. */
+  MFA_ENCRYPTION_KEY: z.string().min(32).optional(),
   LEGAL_TAX_ID: z.string().default(''),
   LEGAL_ADDRESS: z.string().default(''),
   LEGAL_EMAIL: z.string().default(''),

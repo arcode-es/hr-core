@@ -149,18 +149,35 @@ export class AuthService {
     } catch {
       throw new UnauthorizedException({ code: 'MFA_REQUIRED' });
     }
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { active: true, lockedUntil: true, totpEnabledAt: true } });
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { active: true, totpEnabledAt: true } });
     if (!user?.totpEnabledAt) throw new UnauthorizedException({ code: 'MFA_REQUIRED' });
     const lockout = !this.deployment.isDemo;
-    if (lockout && user.lockedUntil && user.lockedUntil > new Date()) throw new ForbiddenException({ code: 'ACCOUNT_LOCKED' });
+    // Cada intento se reserva antes de comprobar el código, en una sola operación: muchas peticiones a la vez
+    // no pueden probar más códigos de los que permite el bloqueo.
+    let attempt = 0;
+    if (lockout) {
+      const rows = await this.prisma.$queryRaw<{ failed_logins: number }[]>`
+        UPDATE users SET failed_logins = failed_logins + 1
+        WHERE id = ${userId}::uuid AND (locked_until IS NULL OR locked_until <= now())
+        RETURNING failed_logins`;
+      if (!rows.length) throw new ForbiddenException({ code: 'ACCOUNT_LOCKED' });
+      attempt = rows[0]!.failed_logins;
+      if (attempt > this.maxAttempts) await this.lock(userId);
+    }
     if (!user.active) throw new ForbiddenException({ code: 'ACCOUNT_DISABLED' });
     if (!(await this.mfa.check(userId, dto.code))) {
       // Los códigos erróneos cuentan igual que las contraseñas erróneas.
-      if (lockout) await this.countFailure(userId);
+      if (lockout && attempt >= this.maxAttempts) await this.lock(userId);
       throw new BadRequestException({ code: 'MFA_INVALID' });
     }
     await this.prisma.user.update({ where: { id: userId }, data: { lastLoginAt: new Date(), failedLogins: 0, lockedUntil: null } });
     return this.issue(userId, meta);
+  }
+
+  /** Bloquea la cuenta el tiempo configurado y lo dice. */
+  private async lock(userId: string): Promise<never> {
+    await this.prisma.user.update({ where: { id: userId }, data: { failedLogins: 0, lockedUntil: new Date(Date.now() + this.lockMs) } });
+    throw new ForbiddenException({ code: 'ACCOUNT_LOCKED' });
   }
 
   /** Suma un intento fallido; al llegar al límite bloquea la cuenta y lo dice. */

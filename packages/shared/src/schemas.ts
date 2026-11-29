@@ -197,6 +197,8 @@ export type WorkspaceSummary =
       geoNoticeAccepted?: boolean;
       /** Marca del cliente (solo en GET /me): nombre comercial, color y si tiene logotipo. */
       branding?: Branding;
+      /** Esta empresa le exige el doble factor y aún no lo tiene (solo en GET /me). */
+      mfaRequired?: boolean;
     };
 
 export interface Branding {
@@ -326,6 +328,7 @@ export const ErrorCode = {
   MFA_SETUP_REQUIRED: 'MFA_SETUP_REQUIRED',
   MFA_ALREADY_ENABLED: 'MFA_ALREADY_ENABLED',
   MFA_NOT_ENABLED: 'MFA_NOT_ENABLED',
+  MFA_RESET_ELSEWHERE: 'MFA_RESET_ELSEWHERE',
   ACCOUNT_DELETE_DISABLED: 'ACCOUNT_DELETE_DISABLED',
   HOLIDAYS_UNAVAILABLE: 'HOLIDAYS_UNAVAILABLE',
   ABSENCE_LOCKED: 'ABSENCE_LOCKED',

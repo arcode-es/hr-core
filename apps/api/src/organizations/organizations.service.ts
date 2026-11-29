@@ -101,10 +101,15 @@ export class OrganizationsService {
   /** Quita el doble factor de un miembro (móvil perdido). Queda en el registro y se avisa a la persona por correo. */
   async resetMemberMfa(organizationId: string, membershipId: string, byUserId: string): Promise<void> {
     const m = await this.prisma.membership.findFirst({
-      where: { id: membershipId, organizationId },
-      include: { user: { select: { id: true, email: true, fullName: true, locale: true } }, organization: { select: { name: true } } },
+      where: { id: membershipId, organizationId, active: true },
+      include: { user: { select: { id: true, email: true, fullName: true, locale: true, isSuperadmin: true, totpEnabledAt: true } }, organization: { select: { name: true } } },
     });
     if (!m) throw new NotFoundException({ code: 'NOT_FOUND' });
+    if (!m.user.totpEnabledAt) throw new ConflictException({ code: 'MFA_NOT_ENABLED' });
+    // La cuenta es de la persona, no de la empresa: si también trabaja en otra (o administra la plataforma),
+    // una sola empresa no puede quitarle una protección que vale para todas. Se hace desde el servidor (cli mfa-reset).
+    const elsewhere = await this.prisma.membership.count({ where: { userId: m.user.id, active: true, organizationId: { not: organizationId } } });
+    if (elsewhere > 0 || m.user.isSuperadmin) throw new ForbiddenException({ code: 'MFA_RESET_ELSEWHERE' });
     await this.mfa.reset(m.user.id);
     this.log.log(`Doble factor quitado a ${m.user.id} en ${organizationId} por ${byUserId}`);
     void this.mail.send(

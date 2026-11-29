@@ -12,6 +12,7 @@ import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Card, SectionTitle } from '../ui/Card';
 import { Field } from '../ui/Field';
+import { WorkspaceSwitcher } from '../app/WorkspaceSwitcher';
 import { AuthLayout } from './AuthLayout';
 
 /** Descarga los códigos de recuperación como texto, para guardarlos fuera del móvil. */
@@ -183,7 +184,7 @@ export function MfaSetupPage() {
   const { t } = useTranslation();
   const reload = useSession((s) => s.reload);
   const logout = useSession((s) => s.logout);
-  const done = useSession((s) => s.mfaSetupDone);
+  const others = useSession((s) => s.workspaces.length > 1);
   return (
     <AuthLayout
       title={t('mfa.requiredTitle')}
@@ -194,12 +195,13 @@ export function MfaSetupPage() {
         </button>
       }
     >
-      <MfaSetupFlow
-        onEnabled={() => {
-          done();
-          void reload();
-        }}
-      />
+      <MfaSetupFlow onEnabled={() => void reload()} />
+      {others && (
+        <div className="mt-6 space-y-2 border-t border-border pt-4">
+          <p className="text-sm text-fg-muted">{t('mfa.otherWorkspace')}</p>
+          <WorkspaceSwitcher />
+        </div>
+      )}
     </AuthLayout>
   );
 }

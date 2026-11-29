@@ -1248,6 +1248,7 @@ export const en: Widen<typeof es> = {
     back: 'Back',
     requiredTitle: 'Set up two-factor authentication',
     requiredSubtitle: 'Your company requires it for admins and managers. You only need to do this once.',
+    otherWorkspace: 'Meanwhile you can keep working in your other companies:',
   },
   errors: {
     NETWORK: "Can't reach the server. Check your connection.",
@@ -1289,6 +1290,7 @@ export const en: Widen<typeof es> = {
     MFA_SETUP_REQUIRED: 'Your company requires two-factor authentication. Set it up to continue.',
     MFA_ALREADY_ENABLED: 'Two-factor authentication is already on.',
     MFA_NOT_ENABLED: 'Two-factor authentication is not on.',
+    MFA_RESET_ELSEWHERE: 'This person also works in another company (or runs the server): two-factor must be removed on the server with the mfa-reset command.',
     ACCOUNT_DELETE_DISABLED: 'On this server your company manages account closures. Talk to your manager.',
     HOLIDAYS_UNAVAILABLE: 'The official public holidays could not be fetched right now. Try later or add them by hand.',
     ABSENCE_LOCKED: 'This time off can no longer be cancelled.',

@@ -84,4 +84,40 @@ describe('Doble factor: entrar', () => {
     expect((await verify(challenge, totpCode(secret, currentStep())).expect(403)).body.code).toBe('ACCOUNT_LOCKED');
     expect((await login(email).expect(403)).body.code).toBe('ACCOUNT_LOCKED');
   });
+
+  it('[revisión] varios códigos a la vez no esquivan el bloqueo de la cuenta', async () => {
+    const { email } = await withMfa();
+    const { challenge } = (await login(email).expect(200)).body;
+    const results = await Promise.all(Array.from({ length: 10 }, (_, i) => verify(challenge, String(100000 + i))));
+    const evaluated = results.filter((r) => r.status !== 403);
+    // Con LOGIN_MAX_ATTEMPTS=3, como mucho se prueban 3 códigos: el resto se rechaza por bloqueo.
+    expect(evaluated.length).toBeLessThanOrEqual(3);
+    expect(results.filter((r) => r.status === 400).length).toBeLessThanOrEqual(2);
+  });
+
+  it('[revisión] códigos de recuperación distintos usados a la vez no resucitan ninguno', async () => {
+    const { email, recovery } = await withMfa();
+    // Tantos como intentos permite el bloqueo (LOGIN_MAX_ATTEMPTS=3): los intentos simultáneos también cuentan.
+    const used = recovery.slice(0, 3);
+    const challenges: string[] = [];
+    for (const _ of used) challenges.push((await login(email).expect(200)).body.challenge as string);
+    const results = await Promise.all(used.map((code, i) => verify(challenges[i]!, code)));
+    expect(results.map((r) => r.status)).toEqual(used.map(() => 200));
+    const { PrismaService } = await import('../../prisma/prisma.service');
+    const left = await app.get(PrismaService).user.findUniqueOrThrow({ where: { email }, select: { totpRecoveryHashes: true } });
+    expect(left.totpRecoveryHashes).toHaveLength(7);
+    expect((await verify((await login(email).expect(200)).body.challenge, used[0]!).expect(400)).body.code).toBe('MFA_INVALID');
+  });
+
+  it('[revisión] si el secreto ya no se puede descifrar (secreto de la instalación cambiado), los códigos de recuperación siguen valiendo', async () => {
+    const { email, recovery } = await withMfa();
+    const { PrismaService } = await import('../../prisma/prisma.service');
+    const { SecretBox } = await import('./secret-box');
+    // El secreto quedó cifrado con otra clave: como si se hubiera cambiado JWT_ACCESS_SECRET.
+    await app.get(PrismaService).user.update({ where: { email }, data: { totpSecret: new SecretBox('otra-clave-de-otra-instalacion-0123456789').seal('JBSWY3DPEHPK3PXP') } });
+    const totp = await verify((await login(email).expect(200)).body.challenge, '123456');
+    expect(totp.status).toBe(400);
+    expect(totp.body.code).toBe('MFA_INVALID');
+    await verify((await login(email).expect(200)).body.challenge, recovery[0]!).expect(200);
+  });
 });

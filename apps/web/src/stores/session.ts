@@ -50,9 +50,6 @@ interface SessionState {
   mfaChallenge: string | null;
   verifyMfa: (code: string) => Promise<void>;
   cancelMfa: () => void;
-  /** Una empresa exige el doble factor y aún no está configurado: hay que hacerlo antes de seguir. */
-  mfaSetupRequired: boolean;
-  mfaSetupDone: () => void;
   register: (dto: RegisterInput) => Promise<void>;
   logout: () => Promise<void>;
   reload: () => Promise<void>;
@@ -61,7 +58,8 @@ interface SessionState {
 }
 
 export const useSession = create<SessionState>((set, get) => {
-  setMfaSetupRequiredHandler(() => set({ mfaSetupRequired: true }));
+  // La API dice que esta empresa exige el doble factor: /me trae qué empresas lo piden (mfaRequired).
+  setMfaSetupRequiredHandler(() => void get().reload().catch(() => undefined));
   const applyMe = (me: MeResponse): void => {
     const orgs = me.workspaces.flatMap((w) => (w.kind === 'organization' ? [w.organizationId] : []));
     // Si el espacio elegido ya no existe (p. ej. me dieron de baja), vuelve al personal o, donde
@@ -81,7 +79,7 @@ export const useSession = create<SessionState>((set, get) => {
 
   const enter = async (res: SessionResponse): Promise<void> => {
     setAccessToken(res.accessToken);
-    set({ mfaChallenge: null, mfaSetupRequired: !!res.mfaSetupRequired });
+    set({ mfaChallenge: null });
     applyMe(await api<MeResponse>('/me'));
   };
 
@@ -99,7 +97,7 @@ export const useSession = create<SessionState>((set, get) => {
       /* nada que limpiar */
     }
     if (wipeQueries) queryClient.clear();
-    set({ status: 'guest', user: null, workspaces: [] });
+    set({ status: 'guest', user: null, workspaces: [], mfaChallenge: null });
   };
 
   setOnSessionLost(() => clear());
@@ -141,8 +139,6 @@ export const useSession = create<SessionState>((set, get) => {
       await enter(await api<SessionResponse>('/auth/mfa/verify', { method: 'POST', body: { challenge, code }, auth: false }));
     },
     cancelMfa: () => set({ mfaChallenge: null }),
-    mfaSetupRequired: false,
-    mfaSetupDone: () => set({ mfaSetupRequired: false }),
 
     register: async (dto) =>
       enter(await api<SessionResponse>('/auth/register', { method: 'POST', body: dto, auth: false })),

@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { MfaEnabledDto, MfaSetupDto } from '@hr/shared';
-import * as argon2 from 'argon2';
+import { createHash } from 'node:crypto';
 import * as QRCode from 'qrcode';
 import type { Env } from '../../config/env';
 import { Deployment } from '../../deployment/deployment';
@@ -20,7 +20,8 @@ export class MfaService {
     private readonly deployment: Deployment,
     config: ConfigService<Env, true>,
   ) {
-    this.box = new SecretBox(config.get('JWT_ACCESS_SECRET', { infer: true }));
+    // Clave propia si la instalación la define; si no, derivada del secreto de las sesiones.
+    this.box = new SecretBox(config.get('MFA_ENCRYPTION_KEY', { infer: true }) || config.get('JWT_ACCESS_SECRET', { infer: true }));
     this.issuer = config.get('APP_NAME', { infer: true }) || 'HR-Core';
   }
 
@@ -40,13 +41,14 @@ export class MfaService {
     this.deployment.assertNotDemo();
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { totpSecret: true, totpEnabledAt: true } });
     if (user.totpEnabledAt) throw new ConflictException({ code: 'MFA_ALREADY_ENABLED' });
-    if (!user.totpSecret) throw new BadRequestException({ code: 'MFA_INVALID' });
-    const step = verifyTotp(this.box.open(user.totpSecret), code);
+    const secret = this.openSecret(user.totpSecret);
+    if (!secret) throw new BadRequestException({ code: 'MFA_INVALID' });
+    const step = verifyTotp(secret, code);
     if (step === null) throw new BadRequestException({ code: 'MFA_INVALID' });
     const recoveryCodes = newRecoveryCodes();
     await this.prisma.user.update({
       where: { id: userId },
-      data: { totpEnabledAt: new Date(), totpLastStep: step, totpRecoveryHashes: await Promise.all(recoveryCodes.map((c) => argon2.hash(c))) },
+      data: { totpEnabledAt: new Date(), totpLastStep: step, totpRecoveryHashes: recoveryCodes.map(hashRecoveryCode) },
     });
     return { recoveryCodes };
   }
@@ -64,12 +66,11 @@ export class MfaService {
    * como código de recuperación, que se gasta al usarlo.
    */
   async check(userId: string, code: string): Promise<boolean> {
-    const user = await this.prisma.user.findUniqueOrThrow({
-      where: { id: userId },
-      select: { totpSecret: true, totpEnabledAt: true, totpLastStep: true, totpRecoveryHashes: true },
-    });
-    if (!user.totpEnabledAt || !user.totpSecret) return false;
-    const step = verifyTotp(this.box.open(user.totpSecret), code, { lastStep: user.totpLastStep });
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { totpSecret: true, totpEnabledAt: true, totpLastStep: true } });
+    if (!user.totpEnabledAt) return false;
+    // Si el secreto no se puede descifrar (se cambió la clave de la instalación), los códigos de recuperación siguen valiendo.
+    const secret = this.openSecret(user.totpSecret);
+    const step = secret ? verifyTotp(secret, code, { lastStep: user.totpLastStep }) : null;
     if (step !== null) {
       // Solo gana quien guarda primero: dos peticiones con el mismo código no pasan las dos.
       const { count } = await this.prisma.user.updateMany({
@@ -80,20 +81,31 @@ export class MfaService {
     }
     const recovery = normalizeRecoveryCode(code);
     if (!/^[a-z2-7]{5}-[a-z2-7]{5}$/.test(recovery)) return false;
-    for (const hash of user.totpRecoveryHashes) {
-      if (await argon2.verify(hash, recovery).catch(() => false)) {
-        const { count } = await this.prisma.user.updateMany({
-          where: { id: userId, totpRecoveryHashes: { has: hash } },
-          data: { totpRecoveryHashes: user.totpRecoveryHashes.filter((h) => h !== hash) },
-        });
-        return count === 1;
-      }
+    // Se gasta en una sola operación: dos usos a la vez (del mismo o de distintos códigos) no se pisan.
+    const hash = hashRecoveryCode(recovery);
+    const spent = await this.prisma.$executeRaw`
+      UPDATE users SET totp_recovery_hashes = array_remove(totp_recovery_hashes, ${hash})
+      WHERE id = ${userId}::uuid AND ${hash} = ANY(totp_recovery_hashes)`;
+    return spent === 1;
+  }
+
+  /** El secreto descifrado, o null si no hay o no se puede descifrar con la clave actual. */
+  private openSecret(sealed: string | null): string | null {
+    if (!sealed) return null;
+    try {
+      return this.box.open(sealed);
+    } catch {
+      return null;
     }
-    return false;
   }
 
   /** Quita el doble factor de una cuenta (lo desactiva la persona o lo reinicia administración). */
   async reset(userId: string): Promise<void> {
     await this.prisma.user.update({ where: { id: userId }, data: { totpSecret: null, totpEnabledAt: null, totpLastStep: null, totpRecoveryHashes: [] } });
   }
+}
+
+/** Los códigos de recuperación tienen 50 bits aleatorios: basta un SHA-256 (y permite gastarlos con una sola consulta). */
+function hashRecoveryCode(code: string): string {
+  return createHash('sha256').update(code).digest('hex');
 }

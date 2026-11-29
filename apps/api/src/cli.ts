@@ -7,6 +7,7 @@ import { NestFactory } from '@nestjs/core';
  *   node dist/cli.js create-organization --name "Construcciones Pérez S.L." --tax-id B12345678 \
  *        --admin-email jefa@construccionesperez.es --admin-name "Marta Pérez"
  *   node dist/cli.js reset-link --email jefa@construccionesperez.es     (recuperar el acceso sin correo)
+ *   node dist/cli.js mfa-reset --email jefa@construccionesperez.es      (quitar el doble factor: móvil y códigos perdidos)
  *   node dist/cli.js demo-reset
  *
  * En Docker: docker compose exec api node dist/cli.js <orden> ...
@@ -39,12 +40,18 @@ async function main(): Promise<void> {
       if (!email) throw new Error('Falta --email');
       const { InstallService } = await import('./install/install.service');
       console.log(`Enlace para elegir contraseña nueva (24 horas): ${await app.get(InstallService).resetLink(email)}`);
+    } else if (command === 'mfa-reset') {
+      const email = option(args, 'email');
+      if (!email) throw new Error('Falta --email');
+      const { InstallService } = await import('./install/install.service');
+      await app.get(InstallService).resetMfa(email);
+      console.log(`Doble factor quitado a ${email}. Puede volver a configurarlo en Ajustes › Seguridad.`);
     } else if (command === 'demo-reset') {
       const { DemoService } = await import('./demo/demo.service');
       await app.get(DemoService).reset(new Date());
       console.log('Demo restablecida.');
     } else {
-      console.log('Órdenes: create-organization, reset-link, demo-reset');
+      console.log('Órdenes: create-organization, reset-link, mfa-reset, demo-reset');
       process.exitCode = 1;
     }
   } finally {
