@@ -83,6 +83,8 @@ export interface OrganizationSettings {
   nightStart: string;
   nightEnd: string;
   requirePhotoOnClock: boolean;
+  /** Exigir doble factor a administración y responsables. */
+  requireMfaForManagers: boolean;
   allowEmployeeManualEntries: boolean;
   defaultGeofenceRadiusMeters: number;
   currency: string;
@@ -164,6 +166,7 @@ export const DEFAULT_ORGANIZATION_SETTINGS: OrganizationSettings = {
   nightStart: '22:00',
   nightEnd: '06:00',
   requirePhotoOnClock: false,
+  requireMfaForManagers: false,
   allowEmployeeManualEntries: true,
   defaultGeofenceRadiusMeters: 200,
   currency: 'EUR',

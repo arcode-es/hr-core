@@ -123,6 +123,32 @@ export function passwordChangedEmail(locale: Locale, p: { name: string; when: st
   };
 }
 
+/** Administración ha quitado el doble factor de la cuenta (por ejemplo, porque se perdió el móvil). */
+export function mfaResetEmail(locale: Locale, p: { name: string; organization: string; url: string }): Rendered {
+  if (locale === 'en') {
+    return {
+      subject: `Two-factor authentication removed from your ${APP_NAME} account`,
+      ...layout({
+        locale,
+        preheader: 'You can set it up again from Settings.',
+        title: 'Two-factor authentication removed',
+        paragraphs: [`Hi ${first(p.name)},`, `An administrator of ${p.organization} has removed two-factor authentication from your account, usually because the phone with the codes was lost.`, 'Set it up again from Settings › Security. If you did not ask for this, tell your company straight away.'],
+        button: { label: 'Open HR-Core', url: p.url },
+      }),
+    };
+  }
+  return {
+    subject: `Se ha quitado el doble factor de tu cuenta de ${APP_NAME}`,
+    ...layout({
+      locale,
+      preheader: 'Puedes volver a configurarlo desde Ajustes.',
+      title: 'Se ha quitado el doble factor',
+      paragraphs: [`Hola, ${first(p.name)}:`, `La administración de ${p.organization} ha quitado el doble factor de tu cuenta, normalmente porque se perdió el móvil con los códigos.`, 'Vuelve a configurarlo en Ajustes › Seguridad. Si no lo has pedido tú, avisa a tu empresa cuanto antes.'],
+      button: { label: 'Abrir HR-Core', url: p.url },
+    }),
+  };
+}
+
 export function invitationEmail(locale: Locale, p: { organization: string; inviter: string; role: string; url: string; days: number }): Rendered {
   if (locale === 'en') {
     return {

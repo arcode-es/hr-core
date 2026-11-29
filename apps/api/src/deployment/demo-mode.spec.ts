@@ -38,6 +38,11 @@ describe('Modo demo', () => {
     expect(org.body.code).toBe('ORG_CREATION_DISABLED');
   });
 
+  it('no deja activar el doble factor (las cuentas de prueba son de todos)', async () => {
+    const res = await http.post('/api/v1/auth/mfa/setup').set(bearer(await login(manager!))).expect(403);
+    expect(res.body.code).toBe('DEMO_READ_ONLY');
+  });
+
   it('cada cuenta entra directamente en la empresa demo, sin espacio personal', async () => {
     const me = await http.get('/api/v1/me').set(bearer(await login(luis!))).expect(200);
     expect(me.body.workspaces).toHaveLength(1);

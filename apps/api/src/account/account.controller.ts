@@ -1,8 +1,8 @@
 import { brandingOf } from '../organizations/branding';
 import { Body, Controller, Get, NotFoundException, Patch } from '@nestjs/common';
-import { MeResponse, UpdateProfileInput, updateProfileSchema, UserProfile, WorkspaceSummary } from '@hr/shared';
+import { resolveSettings, MeResponse, UpdateProfileInput, updateProfileSchema, UserProfile, WorkspaceSummary } from '@hr/shared';
 import type { User } from '@prisma/client';
-import { AuthUser, CurrentUser, AllowReadOnly } from '../common/context';
+import { AuthUser, CurrentUser, AllowReadOnly, AllowWithoutMfa } from '../common/context';
 import { ZodPipe } from '../common/zod.pipe';
 import { Deployment } from '../deployment/deployment';
 import { PrismaService } from '../prisma/prisma.service';
@@ -17,9 +17,11 @@ const toProfile = (u: User): UserProfile => ({
   timezone: u.timezone,
   isSuperadmin: u.isSuperadmin,
   emailVerified: u.emailVerifiedAt !== null,
+  mfaEnabled: u.totpEnabledAt !== null,
 });
 
 @AllowReadOnly()
+@AllowWithoutMfa()
 @Controller('me')
 export class AccountController {
   constructor(
@@ -53,6 +55,7 @@ export class AccountController {
         role: m.role,
         geoNoticeAccepted: m.geoNoticeAcceptedAt !== null,
         branding: brandingOf(m.organization.settings),
+        mfaRequired: !user.totpEnabledAt && (m.role === 'ADMIN' || m.role === 'MANAGER') && resolveSettings(m.organization.settings).requireMfaForManagers,
       })),
     ];
     return { user: toProfile(user), workspaces };

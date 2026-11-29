@@ -1,7 +1,7 @@
 import { BadRequestException, CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { Role } from '@hr/shared';
-import { ALLOW_READ_ONLY, AppRequest, ROLES } from '../common/context';
+import { resolveSettings, type Role } from '@hr/shared';
+import { ALLOW_READ_ONLY, ALLOW_WITHOUT_MFA, AppRequest, ROLES } from '../common/context';
 import { Deployment } from '../deployment/deployment';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -32,8 +32,18 @@ export class WorkspaceGuard implements CanActivate {
       if (!UUID.test(header)) throw new BadRequestException({ code: 'VALIDATION' });
       const membership = await this.prisma.membership.findUnique({
         where: { userId_organizationId: { userId: req.user.id, organizationId: header } },
+        include: { organization: { select: { settings: true } } },
       });
       if (!membership?.active) throw new ForbiddenException({ code: 'FORBIDDEN_WORKSPACE' });
+      // La empresa exige doble factor a administración y responsables: sin él, solo pueden configurarlo.
+      if (
+        (membership.role === 'ADMIN' || membership.role === 'MANAGER') &&
+        resolveSettings(membership.organization.settings).requireMfaForManagers &&
+        !this.reflector.getAllAndOverride<boolean | undefined>(ALLOW_WITHOUT_MFA, [ctx.getHandler(), ctx.getClass()])
+      ) {
+        const user = await this.prisma.user.findUnique({ where: { id: req.user.id }, select: { totpEnabledAt: true } });
+        if (!user?.totpEnabledAt) throw new ForbiddenException({ code: 'MFA_SETUP_REQUIRED' });
+      }
       req.workspace = {
         kind: 'organization',
         organizationId: header,

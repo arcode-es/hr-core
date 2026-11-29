@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Re
 import { Throttle } from '@nestjs/throttler';
 import { ChangePasswordInput, changePasswordSchema, SessionDto } from '@hr/shared';
 import type { Request } from 'express';
-import { AuthUser, CurrentUser, AllowReadOnly } from '../common/context';
+import { AuthUser, CurrentUser, AllowReadOnly, AllowWithoutMfa } from '../common/context';
 import { strictLimit } from '../common/throttle';
 import { ZodPipe } from '../common/zod.pipe';
 import { AuthService } from './auth.service';
@@ -14,6 +14,7 @@ const current = (req: Request): string | undefined => req.cookies?.hr_rt as stri
  * de renovación: así se sabe cuál es la sesión de este dispositivo.
  */
 @AllowReadOnly()
+@AllowWithoutMfa()
 @Controller('auth')
 export class PasswordController {
   constructor(private readonly auth: AuthService) {}

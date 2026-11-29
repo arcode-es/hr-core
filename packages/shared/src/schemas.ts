@@ -182,6 +182,8 @@ export interface UserProfile {
   isSuperadmin: boolean;
   /** Ha confirmado su correo (o entró con una invitación). */
   emailVerified: boolean;
+  /** Tiene el doble factor (TOTP) activo. */
+  mfaEnabled: boolean;
 }
 
 export type WorkspaceSummary =
@@ -195,6 +197,8 @@ export type WorkspaceSummary =
       geoNoticeAccepted?: boolean;
       /** Marca del cliente (solo en GET /me): nombre comercial, color y si tiene logotipo. */
       branding?: Branding;
+      /** Esta empresa le exige el doble factor y aún no lo tiene (solo en GET /me). */
+      mfaRequired?: boolean;
     };
 
 export interface Branding {
@@ -208,10 +212,35 @@ export interface MeResponse {
   workspaces: WorkspaceSummary[];
 }
 
-export interface AuthResponse {
+export interface SessionResponse {
   accessToken: string;
   /** Segundos hasta que caduca el token de acceso. */
   expiresIn: number;
+  /** Alguna empresa le exige el doble factor y aún no lo tiene: hay que configurarlo antes de seguir. */
+  mfaSetupRequired?: boolean;
+}
+
+/** Contraseña correcta, pero falta el código del doble factor: se canjea el desafío en /auth/mfa/verify. */
+export interface MfaChallengeResponse {
+  mfaRequired: true;
+  challenge: string;
+}
+
+export type AuthResponse = SessionResponse | MfaChallengeResponse;
+
+export const mfaCodeSchema = z.object({ code: z.string().trim().min(6).max(20) });
+export type MfaCodeInput = z.infer<typeof mfaCodeSchema>;
+export const mfaVerifySchema = mfaCodeSchema.extend({ challenge: z.string().min(20) });
+export type MfaVerifyInput = z.infer<typeof mfaVerifySchema>;
+
+export interface MfaSetupDto {
+  secret: string;
+  uri: string;
+  qrSvg: string;
+}
+
+export interface MfaEnabledDto {
+  recoveryCodes: string[];
 }
 
 export interface MemberDto {
@@ -294,6 +323,12 @@ export const ErrorCode = {
   EMAIL_NOT_VERIFIED: 'EMAIL_NOT_VERIFIED',
   VERIFY_INVALID: 'VERIFY_INVALID',
   ACCOUNT_LOCKED: 'ACCOUNT_LOCKED',
+  MFA_REQUIRED: 'MFA_REQUIRED',
+  MFA_INVALID: 'MFA_INVALID',
+  MFA_SETUP_REQUIRED: 'MFA_SETUP_REQUIRED',
+  MFA_ALREADY_ENABLED: 'MFA_ALREADY_ENABLED',
+  MFA_NOT_ENABLED: 'MFA_NOT_ENABLED',
+  MFA_RESET_ELSEWHERE: 'MFA_RESET_ELSEWHERE',
   ACCOUNT_DELETE_DISABLED: 'ACCOUNT_DELETE_DISABLED',
   HOLIDAYS_UNAVAILABLE: 'HOLIDAYS_UNAVAILABLE',
   ABSENCE_LOCKED: 'ABSENCE_LOCKED',
@@ -1022,6 +1057,7 @@ export const organizationSettingsSchema = z.object({
   // Opcionales: un cliente que no los envíe conserva lo guardado.
   region: z.string().regex(/^(ES-[A-Z]{2})?$/).optional(),
   requirePhotoOnClock: z.boolean().optional(),
+  requireMfaForManagers: z.boolean().optional(),
   lateToleranceMinutes: z.number().int().min(0).max(120).optional(),
   alertsEnabled: z.boolean().optional(),
   missedClockInMinutes: z.number().int().min(5).max(240).optional(),

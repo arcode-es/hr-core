@@ -26,6 +26,19 @@ describe('Instalación desde el servidor', () => {
     expect(login.body.accessToken).toEqual(expect.any(String));
   });
 
+  it('[revisión] mfa-reset quita el doble factor desde el servidor (único administrador sin móvil ni códigos)', async () => {
+    const { PrismaService } = await import('../prisma/prisma.service');
+    const prisma = app.get(PrismaService);
+    const email = `sin-salida.${run}@empresa.test`;
+    await prisma.user.create({ data: { email, passwordHash: 'x', fullName: 'Única Admin', totpSecret: 'v1.a.b.c', totpEnabledAt: new Date(), totpRecoveryHashes: ['h'] } });
+    await install.resetMfa(email.toUpperCase());
+    const user = await prisma.user.findUniqueOrThrow({ where: { email } });
+    expect(user.totpEnabledAt).toBeNull();
+    expect(user.totpSecret).toBeNull();
+    expect(user.totpRecoveryHashes).toEqual([]);
+    await expect(install.resetMfa(`nadie.mfa.${run}@empresa.test`)).rejects.toThrow(/No hay ninguna cuenta/);
+  });
+
   it('reset-link recupera el acceso: invalida los enlaces anteriores y quita el bloqueo por intentos', async () => {
     const prisma = app.get(PrismaService);
     await prisma.user.update({ where: { email }, data: { failedLogins: 9, lockedUntil: new Date(Date.now() + 3_600_000) } });

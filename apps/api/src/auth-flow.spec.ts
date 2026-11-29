@@ -101,6 +101,7 @@ describe('Cuentas, espacios e invitaciones', () => {
       organizationId: orgId,
       name: `Reformas ${run}`,
       role: 'ADMIN',
+      mfaRequired: false,
     });
   });
 

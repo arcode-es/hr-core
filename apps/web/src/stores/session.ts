@@ -1,5 +1,6 @@
 import type {
   AuthResponse,
+  SessionResponse,
   LoginInput,
   MeResponse,
   RegisterInput,
@@ -7,7 +8,7 @@ import type {
   WorkspaceSummary,
 } from '@hr/shared';
 import { create } from 'zustand';
-import { api, isNetworkError, refreshSession, setAccessToken, setApiWorkspace, setOnSessionLost } from '../lib/api';
+import { api, isNetworkError, refreshSession, setAccessToken, setApiWorkspace, setMfaSetupRequiredHandler, setOnSessionLost } from '../lib/api';
 import { setOutboxUser } from '../lib/outbox';
 import i18n from '../i18n';
 import { queryClient } from '../lib/query';
@@ -45,6 +46,10 @@ interface SessionState {
   workspaceId: string;
   bootstrap: () => Promise<void>;
   login: (dto: LoginInput) => Promise<void>;
+  /** Contraseña correcta y doble factor activo: falta el código. */
+  mfaChallenge: string | null;
+  verifyMfa: (code: string) => Promise<void>;
+  cancelMfa: () => void;
   register: (dto: RegisterInput) => Promise<void>;
   logout: () => Promise<void>;
   reload: () => Promise<void>;
@@ -53,6 +58,8 @@ interface SessionState {
 }
 
 export const useSession = create<SessionState>((set, get) => {
+  // La API dice que esta empresa exige el doble factor: /me trae qué empresas lo piden (mfaRequired).
+  setMfaSetupRequiredHandler(() => void get().reload().catch(() => undefined));
   const applyMe = (me: MeResponse): void => {
     const orgs = me.workspaces.flatMap((w) => (w.kind === 'organization' ? [w.organizationId] : []));
     // Si el espacio elegido ya no existe (p. ej. me dieron de baja), vuelve al personal o, donde
@@ -70,8 +77,9 @@ export const useSession = create<SessionState>((set, get) => {
     setOutboxUser(me.user.id);
   };
 
-  const enter = async (res: AuthResponse): Promise<void> => {
+  const enter = async (res: SessionResponse): Promise<void> => {
     setAccessToken(res.accessToken);
+    set({ mfaChallenge: null });
     applyMe(await api<MeResponse>('/me'));
   };
 
@@ -89,7 +97,7 @@ export const useSession = create<SessionState>((set, get) => {
       /* nada que limpiar */
     }
     if (wipeQueries) queryClient.clear();
-    set({ status: 'guest', user: null, workspaces: [] });
+    set({ status: 'guest', user: null, workspaces: [], mfaChallenge: null });
   };
 
   setOnSessionLost(() => clear());
@@ -119,10 +127,21 @@ export const useSession = create<SessionState>((set, get) => {
       }
     },
 
-    login: async (dto) => enter(await api<AuthResponse>('/auth/login', { method: 'POST', body: dto, auth: false })),
+    login: async (dto) => {
+      const res = await api<AuthResponse>('/auth/login', { method: 'POST', body: dto, auth: false });
+      if ('mfaRequired' in res) set({ mfaChallenge: res.challenge });
+      else await enter(res);
+    },
+    mfaChallenge: null,
+    verifyMfa: async (code) => {
+      const challenge = get().mfaChallenge;
+      if (!challenge) return;
+      await enter(await api<SessionResponse>('/auth/mfa/verify', { method: 'POST', body: { challenge, code }, auth: false }));
+    },
+    cancelMfa: () => set({ mfaChallenge: null }),
 
     register: async (dto) =>
-      enter(await api<AuthResponse>('/auth/register', { method: 'POST', body: dto, auth: false })),
+      enter(await api<SessionResponse>('/auth/register', { method: 'POST', body: dto, auth: false })),
 
     logout: async () => {
       await api('/auth/logout', { method: 'POST', auth: false }).catch(() => undefined);

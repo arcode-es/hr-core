@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, GoneException, HttpException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, GoneException, HttpException, HttpStatus, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   CreateInvitationInput,
@@ -26,7 +26,8 @@ import { isDemoAccount } from '../demo/accounts';
 import { Deployment } from '../deployment/deployment';
 import { sendManual } from '../mail/manuals';
 import { MailService } from '../mail/mail.service';
-import { invitationEmail } from '../mail/templates';
+import { invitationEmail, mfaResetEmail } from '../mail/templates';
+import { MfaService } from '../auth/mfa/mfa.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { Storage } from '../storage/storage';
 import { logoKind } from './branding';
@@ -57,12 +58,14 @@ const ROLE_EN = { ADMIN: 'admin', MANAGER: 'manager', EMPLOYEE: 'employee', INSP
 
 @Injectable()
 export class OrganizationsService {
+  private readonly log = new Logger('Empresas');
   constructor(
     private readonly prisma: PrismaService,
     private readonly mail: MailService,
     private readonly deployment: Deployment,
     private readonly scope: ScopeService,
     private readonly storage: Storage,
+    private readonly mfa: MfaService,
     config: ConfigService<Env, true>,
   ) {
     this.invitesPerDay = config.get('INVITES_PER_DAY', { infer: true });
@@ -95,6 +98,27 @@ export class OrganizationsService {
     return { kind: 'organization', organizationId: org.id, name: org.name, role: 'ADMIN' };
   }
 
+  /** Quita el doble factor de un miembro (móvil perdido). Queda en el registro y se avisa a la persona por correo. */
+  async resetMemberMfa(organizationId: string, membershipId: string, byUserId: string): Promise<void> {
+    const m = await this.prisma.membership.findFirst({
+      where: { id: membershipId, organizationId, active: true },
+      include: { user: { select: { id: true, email: true, fullName: true, locale: true, isSuperadmin: true, totpEnabledAt: true } }, organization: { select: { name: true } } },
+    });
+    if (!m) throw new NotFoundException({ code: 'NOT_FOUND' });
+    if (!m.user.totpEnabledAt) throw new ConflictException({ code: 'MFA_NOT_ENABLED' });
+    // La cuenta es de la persona, no de la empresa: si también trabaja en otra (o administra la plataforma),
+    // una sola empresa no puede quitarle una protección que vale para todas. Se hace desde el servidor (cli mfa-reset).
+    const elsewhere = await this.prisma.membership.count({ where: { userId: m.user.id, active: true, organizationId: { not: organizationId } } });
+    if (elsewhere > 0 || m.user.isSuperadmin) throw new ForbiddenException({ code: 'MFA_RESET_ELSEWHERE' });
+    await this.mfa.reset(m.user.id);
+    this.log.log(`Doble factor quitado a ${m.user.id} en ${organizationId} por ${byUserId}`);
+    void this.mail.send(
+      m.user.email,
+      mfaResetEmail(m.user.locale === 'en' ? 'en' : 'es', { name: m.user.fullName, organization: m.organization.name, url: this.mail.link('/settings') }),
+      'mfa-reset',
+    );
+  }
+
   async settings(organizationId: string): Promise<OrganizationDto> {
     const org = await this.prisma.organization.findUniqueOrThrow({ where: { id: organizationId } });
     const s = resolveSettings(org.settings);
@@ -116,6 +140,7 @@ export class OrganizationsService {
       vacationDays: s.vacationDays,
       vacationUnit: s.vacationUnit,
       requirePhotoOnClock: s.requirePhotoOnClock,
+      requireMfaForManagers: s.requireMfaForManagers,
       lateToleranceMinutes: s.lateToleranceMinutes,
       alertsEnabled: s.alertsEnabled,
       missedClockInMinutes: s.missedClockInMinutes,
