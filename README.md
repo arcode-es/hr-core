@@ -73,8 +73,10 @@ Starting from scratch with a cloud server? → [Install on a VPS](docs/en/vps.md
 
 - [Full documentation](docs/en/README.md): install, [customize](docs/en/customize.md),
   [manage](docs/en/manage.md) (backups, updates, moving servers) and [troubleshooting](docs/en/troubleshooting.md).
-- PDF user guides to hand out (in Spanish): [staff](docs/manuales/manual-trabajadores.pdf),
-  [managers](docs/manuales/manual-responsables.pdf) and [admins](docs/manuales/manual-administracion.pdf).
+- PDF user guides to hand out: [staff](docs/manuales/user-guide-staff.pdf),
+  [managers](docs/manuales/user-guide-managers.pdf) and [admins](docs/manuales/user-guide-admins.pdf)
+  (in Spanish: [plantilla](docs/manuales/manual-trabajadores.pdf), [responsables](docs/manuales/manual-responsables.pdf),
+  [administración](docs/manuales/manual-administracion.pdf)).
 - [Build your own HR tool on HR-Core](docs/en/build-on.md).
 - [Development and architecture](docs/en/development.md).
 

@@ -51,8 +51,8 @@ Open that link, choose your password and you are in as an administrator.
    browser window to see the app as that person.
 4. **Clock** → try starting and ending a working day.
 
-The PDF guides explain every screen (in Spanish): [employees](../manuales/manual-trabajadores.pdf) (in Spanish),
-[managers](../manuales/manual-responsables.pdf) (in Spanish) and [administration](../manuales/manual-administracion.pdf) (in Spanish).
+The PDF guides explain every screen: [staff](../manuales/user-guide-staff.pdf),
+[managers](../manuales/user-guide-managers.pdf) and [administrators](../manuales/user-guide-admins.pdf).
 
 ## Turn it off or delete it
 

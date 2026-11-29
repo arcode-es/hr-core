@@ -63,7 +63,7 @@ ${pasos(
   'Pulsa la casilla de una persona y un día para añadir un turno.',
   'Indica inicio, fin, pausa prevista y centro. Puedes dejar una nota para la persona.',
   'Con «Repetir esta semana» marcas otros días y creas el mismo turno de una vez.',
-  `Cuando el cuadrante esté listo, pulsa ${b('Publicar borradores')}. Cada persona recibe un aviso con sus turnos.`,
+  `Cuando el cuadrante esté listo, pulsa ${b('Publicar N borradores')} (N es el número de borradores). Cada persona recibe un aviso con sus turnos.`,
 )}
 ${pantalla('d-turno-nuevo', 'Un turno nuevo, con nota para la persona')}
 ${lista(
@@ -102,7 +102,7 @@ ${pantalla('d-ausencias-calendario', 'Ausencias › Calendario')}
 <h3>Calendario laboral y festivos <small>(Administración)</small></h3>
 <p>En <strong>Empresa › Calendario laboral y vacaciones</strong> se fijan la comunidad autónoma, los días de vacaciones al año y si se cuentan en días laborables o naturales. Los días de una persona concreta se cambian en su ficha (capítulo {{cap:equipo}}).</p>
 ${recorte('d-empresa-calendario', 'Calendario laboral y vacaciones')}
-<p>En <strong>Festivos</strong>, ${b('Importar los festivos oficiales')} carga los nacionales y los autonómicos del año. Los <strong>locales</strong> se añaden a mano y pueden asignarse a una ubicación concreta, porque cada municipio tiene los suyos. Los festivos no cuentan como horas previstas en el cuadrante ni como días de vacaciones.</p>
+<p>En <strong>Festivos</strong>, ${b('Importar los festivos oficiales del año')} carga los nacionales y los autonómicos del año. Los <strong>locales</strong> se añaden a mano y pueden asignarse a una ubicación concreta, porque cada municipio tiene los suyos. Los festivos no cuentan como horas previstas en el cuadrante ni como días de vacaciones.</p>
 ${recorte('d-empresa-festivos', 'Festivos nacionales, autonómicos y locales por centro')}
 `,
   },

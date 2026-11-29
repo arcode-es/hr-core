@@ -154,7 +154,7 @@ ${lista(
 <h3>Apuntar un gasto</h3>
 ${pasos(
   `Entra en <strong>Gastos</strong> y pulsa ${b('Añadir gasto')}.`,
-  'Haz una foto al ticket. La app lo lee y rellena sola el importe, la fecha y el comercio; revísalos.',
+  'Haz una foto al ticket y escribe el importe, la fecha y el comercio.',
   'Elige la <strong>categoría</strong>: comida, combustible, peaje o parking, alojamiento, material, kilometraje u otros, además de las propias de tu empresa.',
   'Indica cómo lo pagaste: «Lo adelanté yo» (te lo devolverán) o «Tarjeta de empresa».',
   'Si quieres, asócialo a una obra o centro, y guárdalo.',
