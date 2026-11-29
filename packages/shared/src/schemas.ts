@@ -317,6 +317,7 @@ export const ErrorCode = {
   WORKDAY_OPEN: 'WORKDAY_OPEN',
   EXPENSE_LOCKED: 'EXPENSE_LOCKED',
   INVALID_DOCUMENT: 'INVALID_DOCUMENT',
+  CREDENTIAL_ALREADY_RENEWED: 'CREDENTIAL_ALREADY_RENEWED',
   DNI_REQUIRED: 'DNI_REQUIRED',
   ALREADY_SIGNED: 'ALREADY_SIGNED',
   OFFLINE_EVENT_REJECTED: 'OFFLINE_EVENT_REJECTED',
@@ -967,6 +968,7 @@ export const NOTIFICATION_TYPES = [
   'ABSENCE_REVIEWED',
   'ALERT',
   'DOCUMENT_REMINDER',
+  'CREDENTIAL_EXPIRING',
 ] as const;
 export type NotificationTypeId = (typeof NOTIFICATION_TYPES)[number];
 
@@ -992,6 +994,8 @@ export interface NotificationPayload {
   absenceType?: AbsenceTypeId;
   from?: string;
   to?: string;
+  /** Caducidad de un certificado: aviso a 30 días, a 7 días o ya caducado (la fecha va en dueDate). */
+  stage?: '30' | '7' | 'expired';
 }
 
 export interface NotificationDto {
@@ -1412,4 +1416,63 @@ export interface ApplyPatternResult {
   created: number;
   /** Días que no se han creado: festivo, ausencia aprobada o ya había turno. */
   skipped: { holiday: number; absence: number; overlap: number };
+}
+
+// ── Formación y certificados ─────────────────────────────────────────────
+
+export const CREDENTIAL_KINDS = ['MEDICAL_CHECK', 'SAFETY_TRAINING', 'MACHINERY_LICENSE', 'DRIVING_LICENSE', 'OTHER'] as const;
+export type CredentialKindId = (typeof CREDENTIAL_KINDS)[number];
+
+/** Caducado, caduca en 30 días o menos, al día, o sin caducidad. */
+export type CredentialStatus = 'EXPIRED' | 'EXPIRING' | 'VALID' | 'NO_EXPIRY';
+/** Días antes de caducar en que un certificado pasa a «caduca pronto». */
+export const CREDENTIAL_SOON_DAYS = 30;
+
+const credentialDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const credentialFields = {
+  kind: z.enum(CREDENTIAL_KINDS),
+  name: z.string().trim().min(2).max(120),
+  issuedOn: credentialDate.nullable().optional(),
+  /** Sin fecha: no caduca. */
+  expiresOn: credentialDate.nullable().optional(),
+  notes: z.string().trim().max(500).nullable().optional(),
+};
+const datesInOrder = (v: { issuedOn?: string | null; expiresOn?: string | null }): boolean => !v.issuedOn || !v.expiresOn || v.issuedOn <= v.expiresOn;
+
+export const createCredentialSchema = z
+  .object({
+    userId: z.string().uuid(),
+    ...credentialFields,
+    /** Renovar: el certificado al que sustituye (deja de contar y de avisar). */
+    replaces: z.string().uuid().optional(),
+  })
+  .refine(datesInOrder, { path: ['expiresOn'], message: 'La caducidad no puede ser anterior a la expedición' });
+export type CreateCredentialInput = z.infer<typeof createCredentialSchema>;
+
+export const updateCredentialSchema = z
+  .object({ kind: credentialFields.kind.optional(), name: credentialFields.name.optional(), issuedOn: credentialFields.issuedOn, expiresOn: credentialFields.expiresOn, notes: credentialFields.notes })
+  .refine(datesInOrder, { path: ['expiresOn'], message: 'La caducidad no puede ser anterior a la expedición' });
+export type UpdateCredentialInput = z.infer<typeof updateCredentialSchema>;
+
+export const credentialQuerySchema = z.object({
+  userId: z.string().uuid().optional(),
+  /** true: también los sustituidos por una renovación. */
+  history: z.enum(['true', 'false']).optional(),
+});
+
+export interface CredentialDto {
+  id: string;
+  person: PersonRef;
+  kind: CredentialKindId;
+  name: string;
+  issuedOn: string | null;
+  expiresOn: string | null;
+  notes: string | null;
+  hasFile: boolean;
+  fileName: string | null;
+  status: CredentialStatus;
+  /** Días hasta la caducidad (negativo si ya caducó); null si no caduca. */
+  daysLeft: number | null;
+  replacedById: string | null;
+  createdAt: string;
 }

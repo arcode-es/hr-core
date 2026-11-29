@@ -1,5 +1,6 @@
 import type { Role } from '@hr/shared';
 import {
+  BadgeCheck,
   Building2,
   Coins,
   CalendarDays,
@@ -19,7 +20,7 @@ import {
 
 export interface NavItem {
   to: string;
-  key: 'home' | 'clock' | 'schedule' | 'absences' | 'expenses' | 'documents' | 'reports' | 'team' | 'timesheets' | 'alerts' | 'sites' | 'locations' | 'company' | 'settings';
+  key: 'home' | 'clock' | 'schedule' | 'absences' | 'expenses' | 'documents' | 'credentials' | 'reports' | 'team' | 'timesheets' | 'alerts' | 'sites' | 'locations' | 'company' | 'settings';
   icon: LucideIcon;
   /** Roles que lo ven dentro de una empresa; sin definir = todos y también en modo personal. */
   roles?: Role[];
@@ -32,6 +33,7 @@ export const NAV: Record<NavItem['key'], NavItem> = {
   absences: { to: '/absences', key: 'absences', icon: CalendarOff, roles: ['ADMIN', 'MANAGER', 'EMPLOYEE', 'INSPECTOR'] },
   expenses: { to: '/expenses', key: 'expenses', icon: Receipt },
   documents: { to: '/documents', key: 'documents', icon: FileText },
+  credentials: { to: '/credentials', key: 'credentials', icon: BadgeCheck, roles: ['ADMIN', 'MANAGER', 'EMPLOYEE', 'INSPECTOR'] },
   reports: { to: '/reports', key: 'reports', icon: FileDown },
   timesheets: { to: '/timesheets', key: 'timesheets', icon: ClipboardCheck, roles: ['ADMIN', 'MANAGER', 'INSPECTOR'] },
   team: { to: '/team', key: 'team', icon: Users, roles: ['ADMIN', 'MANAGER', 'INSPECTOR'] },
@@ -42,7 +44,7 @@ export const NAV: Record<NavItem['key'], NavItem> = {
   settings: { to: '/settings', key: 'settings', icon: Settings },
 };
 
-export const GENERAL: NavItem[] = [NAV.home, NAV.clock, NAV.schedule, NAV.absences, NAV.expenses, NAV.documents, NAV.reports];
+export const GENERAL: NavItem[] = [NAV.home, NAV.clock, NAV.schedule, NAV.absences, NAV.expenses, NAV.documents, NAV.credentials, NAV.reports];
 export const MANAGEMENT: NavItem[] = [NAV.timesheets, NAV.alerts, NAV.team, NAV.sites, NAV.locations, NAV.company];
 
 export const visible = (item: NavItem, role: Role | null): boolean =>

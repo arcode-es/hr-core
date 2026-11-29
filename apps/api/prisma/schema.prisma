@@ -122,6 +122,7 @@ enum NotificationType {
   ABSENCE_REVIEWED
   ALERT
   DOCUMENT_REMINDER
+  CREDENTIAL_EXPIRING
 
   @@map("notification_type")
 }
@@ -206,68 +207,71 @@ model Organization {
   departments       Department[]
   payrollImports    PayrollImport[]
   shiftPatterns     ShiftPattern[]
+  credentials       Credential[]
 
   @@map("organizations")
 }
 
 model User {
-  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  email           String    @unique @db.Citext
-  passwordHash    String    @map("password_hash")
-  fullName        String    @map("full_name")
-  dniNie          String?   @map("dni_nie")
-  phone           String?
-  locale          String    @default("es")
-  timezone        String    @default("Europe/Madrid")
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email               String    @unique @db.Citext
+  passwordHash        String    @map("password_hash")
+  fullName            String    @map("full_name")
+  dniNie              String?   @map("dni_nie")
+  phone               String?
+  locale              String    @default("es")
+  timezone            String    @default("Europe/Madrid")
   /// Administrador de la plataforma (no de una organización concreta).
-  isSuperadmin    Boolean   @default(false) @map("is_superadmin")
-  active          Boolean   @default(true)
+  isSuperadmin        Boolean   @default(false) @map("is_superadmin")
+  active              Boolean   @default(true)
   /// NULL hasta que confirma el correo (solo se exige en instalaciones abiertas).
-  emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz(3)
+  emailVerifiedAt     DateTime? @map("email_verified_at") @db.Timestamptz(3)
   /// Intentos fallidos seguidos; al llegar al límite la cuenta se bloquea un rato.
-  failedLogins    Int       @default(0) @map("failed_logins")
-  lockedUntil     DateTime? @map("locked_until") @db.Timestamptz(3)
-  lastLoginAt     DateTime? @map("last_login_at") @db.Timestamptz(3)
+  failedLogins        Int       @default(0) @map("failed_logins")
+  lockedUntil         DateTime? @map("locked_until") @db.Timestamptz(3)
+  lastLoginAt         DateTime? @map("last_login_at") @db.Timestamptz(3)
   /// Qué avisos quiere recibir también por correo (EmailPrefs en @hr/shared).
-  emailPrefs      Json      @default("{}") @map("email_prefs")
+  emailPrefs          Json      @default("{}") @map("email_prefs")
   /// Doble factor (TOTP): secreto cifrado (SecretBox); se guarda al configurarlo y vale cuando hay fecha de activación.
-  totpSecret         String?   @map("totp_secret")
-  totpEnabledAt      DateTime? @map("totp_enabled_at") @db.Timestamptz(3)
+  totpSecret          String?   @map("totp_secret")
+  totpEnabledAt       DateTime? @map("totp_enabled_at") @db.Timestamptz(3)
   /// Último paso de 30 s aceptado: un código ya usado no vale otra vez.
-  totpLastStep       Int?      @map("totp_last_step")
+  totpLastStep        Int?      @map("totp_last_step")
   /// Códigos de recuperación de un solo uso (hash sha256).
-  totpRecoveryHashes String[]  @default([]) @map("totp_recovery_hashes")
+  totpRecoveryHashes  String[]  @default([]) @map("totp_recovery_hashes")
   /// Calendario iCal: la URL va firmada con la versión; regenerarlo o desactivarlo la sube y anula las anteriores.
-  calendarFeedEnabled Boolean  @default(false) @map("calendar_feed_enabled")
-  calendarFeedVersion Int      @default(0) @map("calendar_feed_version")
-  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  calendarFeedEnabled Boolean   @default(false) @map("calendar_feed_enabled")
+  calendarFeedVersion Int       @default(0) @map("calendar_feed_version")
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  memberships        Membership[]
-  refreshTokens      RefreshToken[]
-  passwordResets     PasswordResetToken[]
-  emailVerifications EmailVerificationToken[]
-  pushSubscriptions  PushSubscription[]
-  notifications      Notification[]
-  locations          Location[]
-  shifts             Shift[]                  @relation("ShiftUser")
-  shiftsCreated      Shift[]                  @relation("ShiftCreatedBy")
-  timeEntries        TimeEntry[]              @relation("TimeEntryUser")
-  timeEntryReviews   TimeEntry[]              @relation("TimeEntryReviewer")
-  timeEntryAudits    TimeEntryAudit[]
-  handoverNotesWritten   HandoverNote[]       @relation("HandoverAuthor")
-  handoverNotesAddressed HandoverNote[]       @relation("HandoverRecipient")
-  handoverNotesReceived  HandoverNote[]       @relation("HandoverDeliveredTo")
-  expenses           Expense[]                @relation("ExpenseUser")
-  expenseReviews     Expense[]                @relation("ExpenseReviewer")
-  documentsSent      Document[]               @relation("DocumentSender")
-  documentsReceived  Document[]               @relation("DocumentRecipient")
-  invitationsSent    Invitation[]
-  absences           Absence[]                @relation("AbsenceUser")
-  absenceReviews     Absence[]                @relation("AbsenceReviewer")
-  alerts             Alert[]                  @relation("AlertUser")
-  alertsResolved     Alert[]                  @relation("AlertResolver")
-  payrollImports     PayrollImport[]
+  memberships            Membership[]
+  refreshTokens          RefreshToken[]
+  passwordResets         PasswordResetToken[]
+  emailVerifications     EmailVerificationToken[]
+  pushSubscriptions      PushSubscription[]
+  notifications          Notification[]
+  locations              Location[]
+  shifts                 Shift[]                  @relation("ShiftUser")
+  shiftsCreated          Shift[]                  @relation("ShiftCreatedBy")
+  timeEntries            TimeEntry[]              @relation("TimeEntryUser")
+  timeEntryReviews       TimeEntry[]              @relation("TimeEntryReviewer")
+  timeEntryAudits        TimeEntryAudit[]
+  handoverNotesWritten   HandoverNote[]           @relation("HandoverAuthor")
+  handoverNotesAddressed HandoverNote[]           @relation("HandoverRecipient")
+  handoverNotesReceived  HandoverNote[]           @relation("HandoverDeliveredTo")
+  expenses               Expense[]                @relation("ExpenseUser")
+  expenseReviews         Expense[]                @relation("ExpenseReviewer")
+  documentsSent          Document[]               @relation("DocumentSender")
+  documentsReceived      Document[]               @relation("DocumentRecipient")
+  invitationsSent        Invitation[]
+  absences               Absence[]                @relation("AbsenceUser")
+  absenceReviews         Absence[]                @relation("AbsenceReviewer")
+  alerts                 Alert[]                  @relation("AlertUser")
+  alertsResolved         Alert[]                  @relation("AlertResolver")
+  payrollImports         PayrollImport[]
+  credentials            Credential[]             @relation("CredentialUser")
+  credentialsAdded       Credential[]             @relation("CredentialCreatedBy")
 
   @@map("users")
 }
@@ -437,14 +441,14 @@ model Location {
   createdAt            DateTime                               @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt            DateTime                               @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  user         User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  shifts       Shift[]
-  timeEntries  TimeEntry[]
+  organization  Organization?  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user          User?          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shifts        Shift[]
+  timeEntries   TimeEntry[]
   handoverNotes HandoverNote[]
-  expenses     Expense[]
-  holidays     Holiday[]
-  kiosks       KioskDevice[]
+  expenses      Expense[]
+  holidays      Holiday[]
+  kiosks        KioskDevice[]
 
   @@index([organizationId, isActive])
   @@index([userId, isActive])
@@ -907,4 +911,49 @@ model Alert {
   @@unique([organizationId, userId, kind, date])
   @@index([organizationId, resolvedAt])
   @@map("alerts")
+}
+
+// ── Formación y certificados ────────────────────────────────────────────
+
+enum CredentialKind {
+  MEDICAL_CHECK
+  SAFETY_TRAINING
+  MACHINERY_LICENSE
+  DRIVING_LICENSE
+  OTHER
+
+  @@map("credential_kind")
+}
+
+/// Certificado o formación de una persona (reconocimiento médico, PRL, carnés…), con caducidad opcional.
+/// Renovarlo crea uno nuevo y el anterior queda sustituido (replacedById): deja de contar y de avisar.
+model Credential {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String         @map("organization_id") @db.Uuid
+  userId         String         @map("user_id") @db.Uuid
+  kind           CredentialKind
+  name           String
+  issuedOn       DateTime?      @map("issued_on") @db.Date
+  /// NULL = no caduca.
+  expiresOn      DateTime?      @map("expires_on") @db.Date
+  notes          String?
+  fileKey        String?        @map("file_key")
+  fileName       String?        @map("file_name")
+  mimeType       String?        @map("mime_type")
+  replacedById   String?        @unique @map("replaced_by_id") @db.Uuid
+  /// Último aviso enviado: 0 ninguno, 1 a 30 días, 2 a 7 días, 3 caducado.
+  noticeStage    Int            @default(0) @map("notice_stage")
+  createdById    String         @map("created_by") @db.Uuid
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation("CredentialUser", fields: [userId], references: [id], onDelete: Cascade)
+  createdBy    User         @relation("CredentialCreatedBy", fields: [createdById], references: [id])
+  replacedBy   Credential?  @relation("CredentialRenewal", fields: [replacedById], references: [id], onDelete: SetNull)
+  replaces     Credential?  @relation("CredentialRenewal")
+
+  @@index([organizationId, expiresOn])
+  @@index([userId])
+  @@map("credentials")
 }

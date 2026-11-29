@@ -59,6 +59,7 @@ export const NotificationType = values(
   'ABSENCE_REVIEWED',
   'ALERT',
   'DOCUMENT_REMINDER',
+  'CREDENTIAL_EXPIRING',
 );
 export type NotificationType = keyof typeof NotificationType;
 
@@ -286,6 +287,7 @@ export const EMAIL_GROUP: Record<NotificationType, Exclude<keyof EmailPrefs, 'di
   DOCUMENT_RECEIVED: 'documents',
   DOCUMENT_SIGNED: 'documents',
   DOCUMENT_REMINDER: 'documents',
+  CREDENTIAL_EXPIRING: 'documents',
   INVITATION: null,
   ABSENCE_PENDING: 'pending',
   ABSENCE_REVIEWED: 'requests',

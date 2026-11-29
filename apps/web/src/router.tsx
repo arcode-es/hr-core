@@ -4,6 +4,7 @@ import { createBrowserRouter, Navigate, Outlet, useLocation, useSearchParams } f
 import { AppShell } from './app/AppShell';
 import { Absences } from './pages/Absences';
 import { Alerts } from './pages/Alerts';
+import { Credentials } from './pages/Credentials';
 import { NoAccess, VerifyEmail } from './pages/Access';
 import { Clock } from './pages/Clock';
 import { Company } from './pages/Company';
@@ -121,6 +122,7 @@ export const router = createBrowserRouter([
           { path: '/timesheets', element: <Timesheets /> },
           { path: '/absences', element: <Absences /> },
           { path: '/alerts', element: <Alerts /> },
+          { path: '/credentials', element: <Credentials /> },
           { path: '/sites', element: <Sites /> },
           { path: '/settings', element: <Settings /> },
           { path: '/company', element: <Company /> },
