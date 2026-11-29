@@ -25,7 +25,7 @@ import {
   updateMemberSchema,
   WorkspaceSummary,
 } from '@hr/shared';
-import { AuthUser, CurrentUser, CurrentWorkspace, Public, Roles, WorkspaceContext, AllowReadOnly } from '../common/context';
+import { AuthUser, CurrentUser, CurrentWorkspace, Public, Roles, WorkspaceContext, AllowReadOnly, AllowWithoutMfa } from '../common/context';
 import { ZodPipe } from '../common/zod.pipe';
 import { DepartmentsService } from './departments.service';
 import { importTemplate } from './import';
@@ -51,6 +51,7 @@ export class OrganizationsController {
   }
 
   @Get('organization')
+  @AllowWithoutMfa()
   @Roles('ADMIN', 'MANAGER', 'INSPECTOR')
   settings(@CurrentWorkspace() ws: OrgWorkspace): Promise<OrganizationDto> {
     return this.orgs.settings(ws.organizationId);
@@ -100,6 +101,14 @@ export class OrganizationsController {
   @Roles('ADMIN', 'MANAGER', 'INSPECTOR')
   members(@CurrentUser() user: AuthUser, @CurrentWorkspace() ws: OrgWorkspace): Promise<MemberDto[]> {
     return this.orgs.members(user.id, ws);
+  }
+
+  /** Quita el doble factor de una persona que ha perdido el móvil; se le avisa por correo. */
+  @Delete('members/:id/mfa')
+  @Roles('ADMIN')
+  @HttpCode(204)
+  resetMemberMfa(@CurrentWorkspace() ws: OrgWorkspace, @CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    return this.orgs.resetMemberMfa(ws.organizationId, id, user.id);
   }
 
   @Patch('members/:id')

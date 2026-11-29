@@ -18,7 +18,7 @@ import {
 } from '@hr/shared';
 import type { z } from 'zod';
 import type { Request, Response } from 'express';
-import { Meta, Public, RequestMeta } from '../common/context';
+import { AllowWithoutMfa, Meta, Public, RequestMeta } from '../common/context';
 import { ZodPipe } from '../common/zod.pipe';
 import type { Env } from '../config/env';
 import { Deployment } from '../deployment/deployment';
@@ -33,6 +33,7 @@ const authLimit = (): number => Number(process.env.AUTH_RATE_LIMIT_PER_MINUTE ??
  * el de acceso se devuelve en el cuerpo y el cliente lo guarda en memoria.
  */
 @Public()
+@AllowWithoutMfa()
 @Controller('auth')
 export class AuthController {
   private readonly secure: boolean;
@@ -139,6 +140,6 @@ export class AuthController {
       path: this.cookiePath,
       expires: t.refreshExpiresAt,
     });
-    return { accessToken: t.accessToken, expiresIn: t.expiresIn };
+    return { accessToken: t.accessToken, expiresIn: t.expiresIn, ...(t.mfaSetupRequired ? { mfaSetupRequired: true } : {}) };
   }
 }

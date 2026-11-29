@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, GoneException, HttpException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, GoneException, HttpException, HttpStatus, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   CreateInvitationInput,
@@ -26,7 +26,8 @@ import { isDemoAccount } from '../demo/accounts';
 import { Deployment } from '../deployment/deployment';
 import { sendManual } from '../mail/manuals';
 import { MailService } from '../mail/mail.service';
-import { invitationEmail } from '../mail/templates';
+import { invitationEmail, mfaResetEmail } from '../mail/templates';
+import { MfaService } from '../auth/mfa/mfa.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { Storage } from '../storage/storage';
 import { logoKind } from './branding';
@@ -57,12 +58,14 @@ const ROLE_EN = { ADMIN: 'admin', MANAGER: 'manager', EMPLOYEE: 'employee', INSP
 
 @Injectable()
 export class OrganizationsService {
+  private readonly log = new Logger('Empresas');
   constructor(
     private readonly prisma: PrismaService,
     private readonly mail: MailService,
     private readonly deployment: Deployment,
     private readonly scope: ScopeService,
     private readonly storage: Storage,
+    private readonly mfa: MfaService,
     config: ConfigService<Env, true>,
   ) {
     this.invitesPerDay = config.get('INVITES_PER_DAY', { infer: true });
@@ -93,6 +96,22 @@ export class OrganizationsService {
       },
     });
     return { kind: 'organization', organizationId: org.id, name: org.name, role: 'ADMIN' };
+  }
+
+  /** Quita el doble factor de un miembro (móvil perdido). Queda en el registro y se avisa a la persona por correo. */
+  async resetMemberMfa(organizationId: string, membershipId: string, byUserId: string): Promise<void> {
+    const m = await this.prisma.membership.findFirst({
+      where: { id: membershipId, organizationId },
+      include: { user: { select: { id: true, email: true, fullName: true, locale: true } }, organization: { select: { name: true } } },
+    });
+    if (!m) throw new NotFoundException({ code: 'NOT_FOUND' });
+    await this.mfa.reset(m.user.id);
+    this.log.log(`Doble factor quitado a ${m.user.id} en ${organizationId} por ${byUserId}`);
+    void this.mail.send(
+      m.user.email,
+      mfaResetEmail(m.user.locale === 'en' ? 'en' : 'es', { name: m.user.fullName, organization: m.organization.name, url: this.mail.link('/settings') }),
+      'mfa-reset',
+    );
   }
 
   async settings(organizationId: string): Promise<OrganizationDto> {

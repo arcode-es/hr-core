@@ -18,6 +18,8 @@ export interface IssuedTokens {
   expiresIn: number;
   refreshToken: string;
   refreshExpiresAt: Date;
+  /** Alguna empresa le exige el doble factor y aún no lo tiene. */
+  mfaSetupRequired?: boolean;
 }
 
 const UNITS: Record<string, number> = { s: 1, m: 60, h: 3600, d: 86400 };
@@ -397,6 +399,17 @@ export class AuthService {
       },
     });
     const accessToken = await this.jwt.signAsync({ sub: userId }, { expiresIn: this.accessTtl });
-    return { accessToken, expiresIn: this.accessTtl, refreshToken, refreshExpiresAt };
+    const mfaSetupRequired = await this.mfaSetupRequired(userId);
+    return { accessToken, expiresIn: this.accessTtl, refreshToken, refreshExpiresAt, ...(mfaSetupRequired ? { mfaSetupRequired } : {}) };
+  }
+
+  /** ¿Administra o supervisa en alguna empresa que exige doble factor, sin tenerlo activo? */
+  private async mfaSetupRequired(userId: string): Promise<boolean> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { totpEnabledAt: true } });
+    if (!user || user.totpEnabledAt) return false;
+    const count = await this.prisma.membership.count({
+      where: { userId, active: true, role: { in: ['ADMIN', 'MANAGER'] }, organization: { settings: { path: ['requireMfaForManagers'], equals: true } } },
+    });
+    return count > 0;
   }
 }
