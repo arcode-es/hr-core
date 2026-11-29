@@ -162,6 +162,10 @@ access. They need Chromium and Playwright installed.
 - **Reports.** Generated on demand, in the language of the requester's app (`?lang=es|en`; otherwise their account's
   language) and in the company's time zone; they only include approved workdays. In English, CSV uses "," and a decimal
   point. CSV neutralises cells that would start a formula.
+- **Training and certificates.** `credentials` table: kind, name, optional issue and expiry dates, proof in private
+  storage. Renewing creates a new one and marks the previous one with `replaced_by_id` (it stops counting and sending
+  reminders). The daily `caducidades` job (08:30) sends, for each current certificate of an active person, only the
+  highest stage not yet sent (30 days, 7 days, expired) and stores it in `notice_stage`; changing the date resets it.
 - **iCal calendar.** Each person can turn on, in Settings, a private URL `…/api/v1/calendar/<id>/<signature>.ics` with
   their published shifts and their absences (approved and pending) from 90 days back to a year ahead. The signature is an
   HMAC of `id:version` with a key derived from `MFA_ENCRYPTION_KEY` or `JWT_ACCESS_SECRET`: no secret is stored, and

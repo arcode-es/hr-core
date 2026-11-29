@@ -43,6 +43,18 @@ describe('Modo demo', () => {
     expect(res.body.code).toBe('DEMO_READ_ONLY');
   });
 
+  it('trae formación y certificados de ejemplo: alguno caducado y alguno a punto de caducar', async () => {
+    const token = await login(admin!);
+    const ws = (await http.get('/api/v1/me').set(bearer(token))).body.workspaces[0].organizationId as string;
+    const list = (await http.get('/api/v1/credentials').set(bearer(token)).set('X-Workspace', ws).expect(200)).body as { status: string }[];
+    expect(list.length).toBeGreaterThanOrEqual(6);
+    expect(list.some((c) => c.status === 'EXPIRED')).toBe(true);
+    expect(list.filter((c) => c.status === 'EXPIRING').length).toBeGreaterThanOrEqual(2);
+    // Luis ve solo los suyos.
+    const mine = (await http.get('/api/v1/credentials').set(bearer(await login(luis!))).set('X-Workspace', ws).expect(200)).body as { person: { fullName: string } }[];
+    expect(new Set(mine.map((c) => c.person.fullName)).size).toBe(1);
+  });
+
   it('cada cuenta entra directamente en la empresa demo, sin espacio personal', async () => {
     const me = await http.get('/api/v1/me').set(bearer(await login(luis!))).expect(200);
     expect(me.body.workspaces).toHaveLength(1);

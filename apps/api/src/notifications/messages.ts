@@ -76,6 +76,10 @@ const ES: Texts = {
   ABSENCE_REVIEWED: (p) => (p.approved ? `Tu ausencia${range(p, 'es')} ha sido aprobada.` : `Tu ausencia${range(p, 'es')} ha sido rechazada.`),
   ALERT: (p) => alertText(p, 'es'),
   DOCUMENT_REMINDER: (p) => (p.overdue ? `Ha vencido el plazo de «${p.title}».` : `Recuerda: «${p.title}» vence el ${due(p, 'es')}.`),
+  CREDENTIAL_EXPIRING: (p) => {
+    const whose = p.name ? ` de ${p.name}` : '';
+    return p.stage === 'expired' ? `«${p.title}»${whose} ha caducado.` : `«${p.title}»${whose} caduca el ${due(p, 'es')}.`;
+  },
 };
 
 const EN: Texts = {
@@ -92,6 +96,10 @@ const EN: Texts = {
   ABSENCE_REVIEWED: (p) => (p.approved ? `Your time off${range(p, 'en')} was approved.` : `Your time off${range(p, 'en')} was rejected.`),
   ALERT: (p) => alertText(p, 'en'),
   DOCUMENT_REMINDER: (p) => (p.overdue ? `“${p.title}” is overdue.` : `Reminder: “${p.title}” is due on ${due(p, 'en')}.`),
+  CREDENTIAL_EXPIRING: (p) => {
+    const whose = p.name ? ` (${p.name})` : '';
+    return p.stage === 'expired' ? `“${p.title}”${whose} has expired.` : `“${p.title}”${whose} expires on ${due(p, 'en')}.`;
+  },
 };
 
 export const pushText = (locale: string, type: NotificationTypeId, payload: NotificationPayload): string => (locale === 'en' ? EN : ES)[type](payload);
