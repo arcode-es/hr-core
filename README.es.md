@@ -33,7 +33,7 @@ Se instala con Docker en un servidor tuyo: **los datos de tu plantilla no salen 
   con aprobación, disponibilidad y bolsa de horas (ordinarias, extra, nocturnas y de desplazamiento), con calendario
   iCal para el móvil de cada persona.
 - **Ausencias:** vacaciones, asuntos propios, bajas y permisos con aprobación, calendario del equipo y festivos.
-- **Gastos:** foto del ticket, kilometraje, aprobación y liquidación, imputados a cada obra.
+- **Gastos:** foto del ticket leída en tu propio servidor (importe, IVA, fecha y comercio), kilometraje, aprobación y liquidación, imputados a cada obra.
 - **Documentos:** contratos y comunicados con firma en el móvil, reparto de nóminas desde un solo PDF y registro de
   jornada mensual para firmar, y formación y certificados (reconocimientos médicos, PRL, carnés) con aviso antes de
   que caduquen.

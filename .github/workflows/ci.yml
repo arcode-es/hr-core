@@ -53,6 +53,9 @@ jobs:
           node-version: 22
           cache: pnpm
 
+      - name: Tesseract (OCR de tickets)
+        run: sudo apt-get update -q && sudo apt-get install -y -q tesseract-ocr tesseract-ocr-spa
+
       - name: Dependencias
         run: pnpm install --frozen-lockfile
 
