@@ -55,6 +55,8 @@ test('cuadrante: crear, solape, publicar, copiar semana, agenda del empleado y b
   await d.getByRole('button', { name: 'Guardar jornada' }).click();
   await expect(d.getByText('Jornada guardada')).toBeVisible();
   await d.getByRole('radio', { name: 'Horas' }).click();
+  // Las horas se ven por mes: el día 1, la jornada de ayer es del mes anterior.
+  if (new Date().getDate() === 1) await d.getByRole('button', { name: 'Anterior' }).click();
   const row = d.getByRole('row', { name: /Luis Peña Soler/ });
   await expect(row).toContainText('8 h');
 });
