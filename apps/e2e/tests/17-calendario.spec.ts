@@ -8,7 +8,9 @@ test('calendario: activar la dirección privada y suscribirse a los turnos', asy
   const field = worker.getByLabel('Dirección para suscribirte');
   await expect(field).toHaveValue(/\/api\/v1\/calendar\/.+\.ics$/);
   const url = await field.inputValue();
-  await expect(worker.getByRole('link', { name: 'Abrir en mi calendario' })).toHaveAttribute('href', url.replace(/^https?:/, 'webcal:'));
+  await expect(worker.getByRole('link', { name: 'iPhone, iPad o Mac' })).toHaveAttribute('href', url.replace(/^https?:/, 'webcal:'));
+  await expect(worker.getByRole('link', { name: 'Google Calendar' })).toHaveAttribute('href', `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(url.replace(/^https?:/, 'webcal:'))}`);
+  await expect(worker.getByRole('link', { name: 'Outlook' })).toHaveAttribute('href', new RegExp(`^https://outlook\\.live\\.com/calendar/0/addfromweb\\?url=${encodeURIComponent(url).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
 
   // Lo que descarga un calendario: un .ics válido, sin sesión.
   const res = await worker.request.get(url);
