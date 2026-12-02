@@ -39,6 +39,8 @@ Se instala con Docker en un servidor tuyo: **los datos de tu plantilla no salen 
   que caduquen.
 - **Gestión:** validación de jornadas, alertas de jornada y descanso, coste por obra, informes en PDF, Excel y CSV y
   archivo mensual para la gestoría.
+- **Canal de denuncias** (Ley 2/2023): comunicaciones anónimas con código de seguimiento, plazos, contenido cifrado y
+  libro-registro, gestionadas solo por las personas responsables.
 - **Empresa y privacidad:** marca propia, departamentos, perfiles (empleado, responsable, administración e
   inspección), aviso de geolocalización, plazos de conservación y exportación de datos personales.
 - **App instalable** en Android, iPhone, tableta y ordenador, con avisos en el móvil. En español e inglés.

@@ -204,6 +204,8 @@ export type WorkspaceSummary =
       branding?: Branding;
       /** Esta empresa le exige el doble factor y aún no lo tiene (solo en GET /me). */
       mfaRequired?: boolean;
+      /** Canal de denuncias: si existe (para enlazarlo) y si esta persona lo gestiona (solo en GET /me). */
+      whistleblowing?: { channel: boolean; manager: boolean };
     };
 
 export interface Branding {
@@ -319,6 +321,9 @@ export const ErrorCode = {
   INVALID_DOCUMENT: 'INVALID_DOCUMENT',
   CREDENTIAL_ALREADY_RENEWED: 'CREDENTIAL_ALREADY_RENEWED',
   SWAP_PENDING: 'SWAP_PENDING',
+  WHISTLEBLOWING_NO_MANAGER: 'WHISTLEBLOWING_NO_MANAGER',
+  WHISTLEBLOWING_ALREADY_EXTENDED: 'WHISTLEBLOWING_ALREADY_EXTENDED',
+  WHISTLEBLOWING_CLOSED: 'WHISTLEBLOWING_CLOSED',
   SWAP_NO_LONGER_VALID: 'SWAP_NO_LONGER_VALID',
   SWAP_WRONG_STATE: 'SWAP_WRONG_STATE',
   DNI_REQUIRED: 'DNI_REQUIRED',
@@ -975,6 +980,9 @@ export const NOTIFICATION_TYPES = [
   'SHIFT_SWAP_REQUESTED',
   'SHIFT_SWAP_PENDING',
   'SHIFT_SWAP_RESULT',
+  'WHISTLEBLOWING_RECEIVED',
+  'WHISTLEBLOWING_MESSAGE',
+  'WHISTLEBLOWING_DEADLINE',
 ] as const;
 export type NotificationTypeId = (typeof NOTIFICATION_TYPES)[number];
 
@@ -1001,7 +1009,7 @@ export interface NotificationPayload {
   from?: string;
   to?: string;
   /** Caducidad de un certificado: aviso a 30 días, a 7 días o ya caducado (la fecha va en dueDate). */
-  stage?: '30' | '7' | 'expired';
+  stage?: '30' | '7' | 'expired' | '14';
   /** Cambio de turno: el otro participante y cómo acabó. */
   peer?: string;
   swapOutcome?: 'declined' | 'approved' | 'rejected';
@@ -1559,4 +1567,102 @@ export interface UnavailabilityDto {
   startTime: string | null;
   endTime: string | null;
   note: string | null;
+}
+
+// ── Canal de denuncias (Ley 2/2023) ──────────────────────────────────────
+
+export const WHISTLEBLOWING_CATEGORIES = ['HARASSMENT', 'FRAUD', 'SAFETY', 'DISCRIMINATION', 'DATA_PROTECTION', 'ENVIRONMENT', 'OTHER'] as const;
+export type WhistleblowingCategory = (typeof WHISTLEBLOWING_CATEGORIES)[number];
+export type WhistleblowingStatus = 'RECEIVED' | 'ACKNOWLEDGED' | 'IN_PROGRESS' | 'CLOSED';
+export const WHISTLEBLOWING_OUTCOMES = ['FOUNDED', 'UNFOUNDED', 'DISMISSED', 'FORWARDED'] as const;
+export type WhistleblowingOutcome = (typeof WHISTLEBLOWING_OUTCOMES)[number];
+
+export const whistleblowingReportSchema = z
+  .object({
+    category: z.enum(WHISTLEBLOWING_CATEGORIES),
+    description: z.string().trim().min(20).max(10_000),
+    anonymous: z.boolean(),
+    name: z.string().trim().max(120).optional(),
+    contact: z.string().trim().max(200).optional(),
+  })
+  .refine((v) => v.anonymous || !!v.name, { path: ['name'], message: 'Indica tu nombre o marca que es anónima' });
+export type WhistleblowingReportInput = z.infer<typeof whistleblowingReportSchema>;
+
+/** El código de seguimiento, escrito como sea (minúsculas, espacios o guiones). */
+export const whistleblowingCodeSchema = z.object({ code: z.string().trim().min(10).max(40) });
+export const whistleblowingMessageSchema = z.object({ text: z.string().trim().min(1).max(5000) });
+export const whistleblowingInformantMessageSchema = whistleblowingCodeSchema.extend({ text: z.string().trim().min(1).max(5000) });
+export const whistleblowingStatusSchema = z
+  .object({ status: z.enum(['IN_PROGRESS', 'CLOSED']), outcome: z.enum(WHISTLEBLOWING_OUTCOMES).optional(), note: z.string().trim().max(5000).optional() })
+  .refine((v) => v.status !== 'CLOSED' || !!v.outcome, { path: ['outcome'], message: 'Indica el resultado' });
+export const whistleblowingExtendSchema = z.object({ reason: z.string().trim().min(10).max(1000) });
+export const whistleblowingSettingsSchema = z.object({
+  enabled: z.boolean(),
+  /** Personas responsables del canal (ids de usuario). */
+  managerIds: z.array(z.string().uuid()).max(10),
+  info: z.string().trim().max(2000).optional(),
+});
+export type WhistleblowingSettingsInput = z.infer<typeof whistleblowingSettingsSchema>;
+
+export interface WhistleblowingSettingsDto {
+  enabled: boolean;
+  managers: PersonRef[];
+  info: string;
+}
+
+export interface WhistleblowingChannelDto {
+  organization: string;
+  info: string;
+  categories: WhistleblowingCategory[];
+}
+
+export interface WhistleblowingMessageDto {
+  author: 'INFORMANT' | 'MANAGER';
+  text: string;
+  createdAt: string;
+}
+
+/** Lo que ve la persona informante con su código. */
+export interface WhistleblowingLookupDto {
+  reference: string;
+  status: WhistleblowingStatus;
+  outcome: WhistleblowingOutcome | null;
+  receivedAt: string;
+  acknowledgeBy: string;
+  respondBy: string;
+  closedAt: string | null;
+  purged: boolean;
+  messages: WhistleblowingMessageDto[];
+}
+
+export interface WhistleblowingReportSummary {
+  id: string;
+  reference: string;
+  category: WhistleblowingCategory;
+  anonymous: boolean;
+  status: WhistleblowingStatus;
+  outcome: WhistleblowingOutcome | null;
+  receivedAt: string;
+  acknowledgeBy: string;
+  respondBy: string;
+  extended: boolean;
+  closedAt: string | null;
+  purged: boolean;
+  /** Mensajes de la persona informante que aún no ha respondido nadie. */
+  awaitingReply: boolean;
+}
+
+export interface WhistleblowingReportDetail extends WhistleblowingReportSummary {
+  description: string | null;
+  reporter: { name: string; contact: string | null } | null;
+  messages: WhistleblowingMessageDto[];
+}
+
+export interface WhistleblowingEventDto {
+  id: string;
+  kind: string;
+  reportRef: string | null;
+  actor: string | null;
+  detail: Record<string, unknown>;
+  createdAt: string;
 }

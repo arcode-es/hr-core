@@ -65,13 +65,29 @@ export function CalendarFeedSettings() {
               <Button icon={<Copy className="size-4" />} onClick={() => void navigator.clipboard?.writeText(url).then(() => toast.success(t('calendarFeed.copied')))}>
                 {t('calendarFeed.copy')}
               </Button>
-              <a
-                className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-control px-3 text-sm font-semibold text-accent-text hover:underline"
-                href={url.replace(/^https?:/, 'webcal:')}
-              >
-                <CalendarPlus className="size-4" />
-                {t('calendarFeed.open')}
-              </a>
+            </div>
+            {/* Cada calendario se suscribe a su manera: Google y Outlook por su web; Apple, con el enlace webcal. */}
+            <div className="space-y-1.5">
+              <p className="text-sm font-medium">{t('calendarFeed.addTo')}</p>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { label: 'Google Calendar', href: `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(url.replace(/^https?:/, 'webcal:'))}` },
+                  { label: 'Outlook', href: `https://outlook.live.com/calendar/0/addfromweb?url=${encodeURIComponent(url)}&name=${encodeURIComponent(t('calendarFeed.calendarName'))}` },
+                  { label: t('calendarFeed.apple'), href: url.replace(/^https?:/, 'webcal:') },
+                ].map((l) => (
+                  <a
+                    key={l.label}
+                    href={l.href}
+                    target={l.href.startsWith('webcal:') ? undefined : '_blank'}
+                    rel="noreferrer"
+                    className="focus-ring edge inline-flex min-h-11 items-center gap-2 rounded-control bg-surface px-3 text-sm font-semibold hover:bg-surface-2"
+                  >
+                    <CalendarPlus className="size-4" />
+                    {l.label}
+                  </a>
+                ))}
+              </div>
+              <p className="text-xs text-fg-muted">{t('calendarFeed.howTo')}</p>
             </div>
             {confirmNew ? (
               <div className="space-y-2 rounded-control bg-surface-2 p-3">
