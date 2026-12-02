@@ -162,6 +162,10 @@ access. They need Chromium and Playwright installed.
 - **Reports.** Generated on demand, in the language of the requester's app (`?lang=es|en`; otherwise their account's
   language) and in the company's time zone; they only include approved workdays. In English, CSV uses "," and a decimal
   point. CSV neutralises cells that would start a formula.
+- **Whistleblowing channel.** Separate `whistleblowing_*` tables; content and messages encrypted with `SecretBox` (HKDF
+  key with purpose `whistleblowing`); the tracking code (100 bits) is stored only as SHA-256 and travels in a POST body,
+  never in the URL. Reporter routes are public and do not use the session. Only `memberships.whistleblowing_manager`
+  grants access. Daily jobs `canal-plazos` (reminders) and `canal-conservacion` (art. 32 deletion).
 - **Shift swaps and availability.** `shift_swaps` stores the proposal (give away or exchange) and how the shifts were
   when proposed; on accept and approve a transaction checks they are unchanged, in the future and that nobody ends up
   with two overlapping shifts, and the shifts change owner with conditional updates. If anything changed, the swap

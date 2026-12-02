@@ -8,8 +8,9 @@ import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from 'node:cr
 export class SecretBox {
   private readonly key: Buffer;
 
-  constructor(masterSecret: string) {
-    this.key = Buffer.from(hkdfSync('sha256', masterSecret, 'hr-core', 'totp-secret', 32));
+  /** `purpose` separa las claves: la del doble factor no descifra lo del canal de denuncias, ni al revés. */
+  constructor(masterSecret: string, purpose = 'totp-secret') {
+    this.key = Buffer.from(hkdfSync('sha256', masterSecret, 'hr-core', purpose, 32));
   }
 
   seal(plain: string): string {

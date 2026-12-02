@@ -1,6 +1,6 @@
 import type { NotificationDto, NotificationList, NotificationTypeId } from '@hr/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ArrowLeftRight, BadgeCheck, Bell, CalendarClock, CalendarDays, CalendarOff, CheckCheck, ClipboardCheck, FileSignature, FileText, type LucideIcon, Receipt, ShieldAlert, UserPlus } from 'lucide-react';
+import { ArrowLeftRight, BadgeCheck, Bell, CalendarClock, CalendarDays, CalendarOff, CheckCheck, ClipboardCheck, FileSignature, FileText, type LucideIcon, MessageSquareWarning, Receipt, ShieldAlert, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
@@ -30,6 +30,9 @@ const ICON: Record<NotificationTypeId, LucideIcon> = {
   SHIFT_SWAP_REQUESTED: ArrowLeftRight,
   SHIFT_SWAP_PENDING: ArrowLeftRight,
   SHIFT_SWAP_RESULT: ArrowLeftRight,
+  WHISTLEBLOWING_RECEIVED: MessageSquareWarning,
+  WHISTLEBLOWING_MESSAGE: MessageSquareWarning,
+  WHISTLEBLOWING_DEADLINE: MessageSquareWarning,
 };
 
 /** Clave de traducción según el aviso: algunos cambian de texto con su contenido. */
@@ -40,6 +43,7 @@ function messageKey(n: NotificationDto): string {
   if (n.type === 'DOCUMENT_REMINDER') return `notifications.DOCUMENT_REMINDER_${n.payload.overdue ? 'overdue' : 'due'}`;
   // A quien supervisa le llega con el nombre de la persona.
   if (n.type === 'CREDENTIAL_EXPIRING') return `notifications.CREDENTIAL_EXPIRING_${n.payload.stage === 'expired' ? 'expired' : 'soon'}${n.payload.name ? '' : '_self'}`;
+  if (n.type === 'WHISTLEBLOWING_DEADLINE') return `notifications.WHISTLEBLOWING_DEADLINE_${n.payload.stage === '7' ? 'ack' : 'response'}`;
   if (n.type === 'SHIFT_SWAP_RESULT') return `notifications.SHIFT_SWAP_RESULT_${n.payload.swapOutcome ?? 'rejected'}`;
   if (n.type === 'ALERT') return `notifications.ALERT_${n.payload.alertKind}${n.payload.name ? '' : '_self'}`;
   return `notifications.${n.type}`;
