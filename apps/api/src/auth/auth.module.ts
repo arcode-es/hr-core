@@ -6,6 +6,8 @@ import type { Env } from '../config/env';
 import { AuthController } from './auth.controller';
 import { AuthGuard } from './auth.guard';
 import { AuthService } from './auth.service';
+import { MfaController } from './mfa/mfa.controller';
+import { MfaService } from './mfa/mfa.service';
 import { PasswordController } from './password.controller';
 import { WorkspaceGuard } from './workspace.guard';
 
@@ -19,12 +21,14 @@ import { WorkspaceGuard } from './workspace.guard';
       }),
     }),
   ],
-  controllers: [AuthController, PasswordController],
+  controllers: [AuthController, PasswordController, MfaController],
   providers: [
     AuthService,
+    MfaService,
     // El orden importa: primero identidad, después espacio y rol.
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_GUARD, useClass: WorkspaceGuard },
   ],
+  exports: [MfaService],
 })
 export class AuthModule {}

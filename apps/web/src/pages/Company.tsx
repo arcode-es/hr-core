@@ -34,6 +34,7 @@ import { Sheet } from '../ui/Sheet';
 import { Spinner } from '../ui/Spinner';
 import { selectClass, Switch, textareaClass } from '../ui/Switch';
 import { formatRange } from './Absences';
+import { WhistleblowingSettings } from './WhistleblowingSettings';
 
 const ZONES = [
   'Europe/Madrid',
@@ -312,6 +313,14 @@ export function Company() {
           </div>
           <div className="edge-t pt-4">
             <Switch
+              checked={watch('requireMfaForManagers') ?? false}
+              onChange={(v) => setValue('requireMfaForManagers', v, { shouldDirty: true })}
+              label={t('company.requireMfa')}
+              hint={t('company.requireMfaHint')}
+            />
+          </div>
+          <div className="edge-t pt-4">
+            <Switch
               checked={watch('requirePhotoOnClock') ?? false}
               onChange={(v) => setValue('requirePhotoOnClock', v, { shouldDirty: true })}
               label={t('company.requirePhoto')}
@@ -555,6 +564,7 @@ export function Company() {
       <LogoManager hasLogo={data.hasLogo} />
       <HolidaysManager />
       <KiosksManager />
+      <WhistleblowingSettings />
     </div>
   );
 }

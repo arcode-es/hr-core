@@ -9,7 +9,9 @@ import { addDays, addMonths, formatHours, isoDate, sameDay, startOfMonth, startO
 import { errorMessage } from '../lib/errors';
 import { formatDuration, formatTime } from '../lib/format';
 import { queryClient } from '../lib/query';
-import { absenceOn, holidayOn, useCalendar } from '../schedule/calendar';
+import { MyAvailability, useUnavailableLabel } from '../schedule/Availability';
+import { absenceOn, holidayOn, unavailableOn, useCalendar, useUnavailability } from '../schedule/calendar';
+import { MySwaps, SwapApprovals, SwapSheet } from '../schedule/Swaps';
 import { HoursCard } from '../schedule/HoursCard';
 import { ABSENCE_TONE } from './Absences';
 import { type ShiftDraft, ShiftSheet } from '../schedule/ShiftSheet';
@@ -61,7 +63,7 @@ function PeriodNav({ label, onPrev, onNext, onToday, isCurrent }: { label: strin
 
 // ── Mi horario ───────────────────────────────────────────────────────────
 
-function ShiftCard({ shift, onClick }: { shift: ShiftDto; onClick?: () => void }) {
+function ShiftCard({ shift, onClick, label }: { shift: ShiftDto; onClick?: () => void; label?: string }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage;
   const body = (
@@ -94,7 +96,7 @@ function ShiftCard({ shift, onClick }: { shift: ShiftDto; onClick?: () => void }
   );
   const cls = 'edge flex w-full gap-3 rounded-2xl bg-surface p-3 text-left';
   return onClick ? (
-    <button type="button" onClick={onClick} className={cn(cls, 'focus-ring transition-colors hover:bg-surface-2')}>
+    <button type="button" onClick={onClick} aria-label={label} className={cn(cls, 'focus-ring transition-colors hover:bg-surface-2')}>
       {body}
     </button>
   ) : (
@@ -112,11 +114,16 @@ function MySchedule() {
   const [monday, setMonday] = useState(() => startOfWeek(new Date()));
   const [period, setPeriod] = useState<'week' | 'month'>('week');
   const [draft, setDraft] = useState<ShiftDraft | null>(null);
+  const [swapping, setSwapping] = useState<ShiftDto | null>(null);
 
   const weekEnd = addDays(monday, 7);
   const shifts = useShifts(monday, weekEnd);
   const mine = (shifts.data ?? []).filter((s) => s.user.id === me.id);
   const calendar = useCalendar(monday, weekEnd).data;
+  const unavailable = useUnavailability(monday, weekEnd).data;
+  const unavailableLabel = useUnavailableLabel();
+  // En una empresa, un turno publicado y futuro se puede ofrecer a un compañero.
+  const swappable = (s: ShiftDto): boolean => !personal && s.published && Date.parse(s.plannedStart) > Date.now();
 
   const month = startOfMonth(addDays(monday, 3));
   const [from, to] = period === 'week' ? [monday, weekEnd] : [month, addMonths(month, 1)];
@@ -180,8 +187,18 @@ function MySchedule() {
                       {holidayOn(calendar, isoDate(day)) && <p className="text-sm font-semibold text-danger-text">{t('shifts.holiday', { name: holidayOn(calendar, isoDate(day))!.name })}</p>}
                       {absenceOn(calendar, me.id, isoDate(day)) && <AbsenceTag type={absenceOn(calendar, me.id, isoDate(day))!.type} pending={absenceOn(calendar, me.id, isoDate(day))!.status === 'PENDING'} />}
                       {list.length === 0 && !holidayOn(calendar, isoDate(day)) && !absenceOn(calendar, me.id, isoDate(day)) && <p className="text-sm text-fg-subtle">{t('shifts.free')}</p>}
+                      {unavailableOn(unavailable, me.id, isoDate(day)).map((u) => (
+                        <p key={u.id} className="text-sm font-medium text-fg-muted">
+                          {t('availability.tag', { when: unavailableLabel(u) })}
+                        </p>
+                      ))}
                       {list.map((s) => (
-                        <ShiftCard key={s.id} shift={s} onClick={personal ? () => setDraft({ shift: s, userId: me.id, date: day }) : undefined} />
+                        <ShiftCard
+                          key={s.id}
+                          shift={s}
+                          label={swappable(s) ? t('swaps.proposeFor', { time: formatTime(s.plannedStart, lang) }) : undefined}
+                          onClick={personal ? () => setDraft({ shift: s, userId: me.id, date: day }) : swappable(s) ? () => setSwapping(s) : undefined}
+                        />
                       ))}
                     </div>
                     {personal && (
@@ -202,7 +219,12 @@ function MySchedule() {
         </Card>
       </section>
 
+      {!personal && mine.some(swappable) && <p className="-mt-2 text-xs text-fg-subtle">{t('swaps.tapHint')}</p>}
+      {!personal && <MySwaps />}
+      {!personal && <MyAvailability />}
+
       <ShiftSheet draft={draft} onClose={() => setDraft(null)} people={[{ id: me.id, fullName: me.fullName }]} />
+      <SwapSheet shift={swapping} onClose={() => setSwapping(null)} />
     </div>
   );
 }
@@ -265,6 +287,8 @@ function Planner() {
   const [from, to] = view === 'week' ? [monday, addDays(monday, 7)] : [gridStart, addDays(gridStart, 42)];
   const shifts = useShifts(from, to);
   const calendar = useCalendar(from, to).data;
+  const unavailable = useUnavailability(from, to).data;
+  const unavailableLabel = useUnavailableLabel();
   const list = shifts.data ?? [];
   const drafts = list.filter((s) => !s.published).length;
   const today = new Date();
@@ -301,8 +325,16 @@ function Planner() {
     </button>
   );
 
+  const unavailableTags = (userId: string, day: Date) =>
+    unavailableOn(unavailable, userId, isoDate(day)).map((u) => (
+      <span key={u.id} title={u.note ?? undefined} className="inline-flex w-fit items-center rounded-md border border-dashed border-border px-1.5 py-0.5 text-[11px] font-semibold text-fg-muted">
+        {t('availability.tag', { when: unavailableLabel(u) })}
+      </span>
+    ));
+
   return (
     <div className="space-y-3">
+      <SwapApprovals />
       <div className="flex flex-wrap items-center gap-2">
         <Segmented
           className="w-44"
@@ -446,6 +478,7 @@ function Planner() {
                         <td key={d.getTime()} className={cn('group h-16 border-l border-border p-1 align-top', sameDay(d, today) && 'bg-accent-soft/40', holidayOn(calendar, isoDate(d)) && 'bg-danger-soft/30')}>
                           <div className="flex h-full flex-col gap-1">
                             {absenceOn(calendar, p.id, isoDate(d)) && <AbsenceTag type={absenceOn(calendar, p.id, isoDate(d))!.type} pending={absenceOn(calendar, p.id, isoDate(d))!.status === 'PENDING'} />}
+                            {unavailableTags(p.id, d)}
                             {cell(p.id, d).map((s) => (
                               <Chip key={s.id} shift={s} onClick={() => setDraft({ shift: s, userId: p.id, date: d })} />
                             ))}
@@ -496,6 +529,7 @@ function Planner() {
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold">{p.fullName}</p>
                         {absenceOn(calendar, p.id, isoDate(day)) && <AbsenceTag type={absenceOn(calendar, p.id, isoDate(day))!.type} pending={absenceOn(calendar, p.id, isoDate(day))!.status === 'PENDING'} />}
+                        {unavailableTags(p.id, day)}
                         <div className="mt-1 grid grid-cols-2 gap-1.5 empty:hidden">
                           {cell(p.id, day).map((s) => (
                             <Chip key={s.id} shift={s} onClick={() => setDraft({ shift: s, userId: p.id, date: day })} />
@@ -513,7 +547,7 @@ function Planner() {
         </>
       )}
 
-      <ShiftSheet draft={draft} onClose={() => setDraft(null)} people={people} calendar={calendar} />
+      <ShiftSheet draft={draft} onClose={() => setDraft(null)} people={people} calendar={calendar} unavailable={unavailable} />
     </div>
   );
 }

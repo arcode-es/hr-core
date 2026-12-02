@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Post, Put } from '@nestjs/common';
 import { type EmailPrefs, emailPrefsSchema, markReadSchema, NotificationList, PushSubscriptionInput, pushSubscriptionSchema } from '@hr/shared';
 import { z } from 'zod';
-import { AuthUser, CurrentUser, Meta, RequestMeta, AllowReadOnly } from '../common/context';
+import { AuthUser, CurrentUser, Meta, RequestMeta, AllowReadOnly, AllowWithoutMfa } from '../common/context';
 import { ZodPipe } from '../common/zod.pipe';
 import { NotificationsService } from './notifications.service';
 
@@ -14,6 +14,7 @@ export class NotificationsController {
   constructor(private readonly notifications: NotificationsService) {}
 
   @Get('notifications')
+  @AllowWithoutMfa()
   list(@CurrentUser() user: AuthUser): Promise<NotificationList> {
     return this.notifications.list(user.id);
   }

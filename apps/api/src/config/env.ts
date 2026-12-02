@@ -87,9 +87,14 @@ const schema = z.object({
   EMAIL_REPLY_TO: z.string().default(''),
   /** Solo con EMAIL_DRIVER=log: carpeta donde dejar cada correo como JSON (tests de navegador). */
   EMAIL_LOG_DIR: z.string().default(''),
-  OCR_PROVIDER: z.enum(['mock']).default('mock'),
+  /** tesseract: lee los tickets en el propio servidor (la imagen Docker lo trae). mock: no lee nada. */
+  OCR_PROVIDER: z.enum(['tesseract', 'mock']).default('tesseract'),
   /** Responsable del sitio, para el aviso legal y la política de privacidad. Sin nombre, las páginas lo piden. */
   LEGAL_NAME: z.string().default(''),
+  /** Nombre de la app en esta instalación: emisor de los códigos del doble factor. */
+  APP_NAME: z.string().trim().max(40).default('HR-Core'),
+  /** Clave para cifrar los secretos del doble factor. Opcional: sin ella se deriva de JWT_ACCESS_SECRET. */
+  MFA_ENCRYPTION_KEY: z.string().min(32).optional(),
   LEGAL_TAX_ID: z.string().default(''),
   LEGAL_ADDRESS: z.string().default(''),
   LEGAL_EMAIL: z.string().default(''),

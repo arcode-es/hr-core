@@ -1,0 +1,50 @@
+# Publica docs/ como web (GitHub Pages) en español e inglés, con buscador: https://arcode-es.github.io/hr-core/
+# Un sitio MkDocs por idioma (docs/web/es.yml y en.yml) y una portada para elegir idioma (docs/web/index.html).
+name: Documentación
+
+on:
+  push:
+    branches: [main]
+    paths: ['docs/**', '.github/workflows/documentacion.yml']
+  pull_request:
+    paths: ['docs/**', '.github/workflows/documentacion.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: documentacion
+  cancel-in-progress: true
+
+jobs:
+  construir:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install "mkdocs-material==9.6.*"
+      # --strict: un enlace roto o una página fuera del menú hace fallar la publicación.
+      - run: |
+          mkdocs build --strict -f docs/web/es.yml
+          mkdocs build --strict -f docs/web/en.yml
+          cp docs/web/index.html sitio/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: sitio
+
+  publicar:
+    if: github.event_name != 'pull_request'
+    needs: construir
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - id: despliegue
+        uses: actions/deploy-pages@v4

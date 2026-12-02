@@ -1,8 +1,12 @@
 import { useTranslation } from 'react-i18next';
+import { MfaSetupPage } from './pages/Mfa';
 import { createBrowserRouter, Navigate, Outlet, useLocation, useSearchParams } from 'react-router';
 import { AppShell } from './app/AppShell';
 import { Absences } from './pages/Absences';
 import { Alerts } from './pages/Alerts';
+import { Credentials } from './pages/Credentials';
+import { Whistleblowing } from './pages/Whistleblowing';
+import { WhistleblowingChannel } from './pages/WhistleblowingChannel';
 import { NoAccess, VerifyEmail } from './pages/Access';
 import { Clock } from './pages/Clock';
 import { Company } from './pages/Company';
@@ -55,6 +59,8 @@ function RequireAuth() {
   const status = useSession((s) => s.status);
   const signedOut = useSession((s) => s.signedOut);
   const workspaces = useSession((s) => s.workspaces);
+  // Solo la empresa activa: si otra no lo exige, desde aquí se puede cambiar a ella.
+  const mfaSetupRequired = useSession((s) => s.workspaces.some((w) => w.kind === 'organization' && w.organizationId === s.workspaceId && w.mfaRequired));
   const location = useLocation();
   if (status === 'loading') return <Splash />;
   if (status === 'guest') {
@@ -63,9 +69,17 @@ function RequireAuth() {
     const next = signedOut || location.pathname === '/' ? '' : `?next=${encodeURIComponent(location.pathname + location.search)}`;
     return <Navigate to={`/login${next}`} replace />;
   }
+  // La empresa activa exige el doble factor y aún no está configurado: antes de nada, configurarlo.
+  if (mfaSetupRequired) return <MfaSetupPage />;
   // Sin espacio personal (demo, servidor de un cliente) y sin ninguna empresa activa: nada que mostrar.
   if (workspaces.length === 0) return <NoAccess />;
   return <Outlet />;
+}
+
+/** Desde el menú: la página pública del canal de la empresa activa. */
+function ChannelRedirect() {
+  const workspaceId = useSession((s) => s.workspaceId);
+  return <Navigate to={`/canal/${workspaceId}`} replace />;
 }
 
 function GuestOnly() {
@@ -92,6 +106,8 @@ export const router = createBrowserRouter([
   { path: '/reset-password', element: <ResetPassword /> },
   { path: '/verify-email', element: <VerifyEmail /> },
   { path: '/legal/:page', element: <Legal /> },
+  // Canal de denuncias: público y sin sesión, para que nadie tenga que identificarse.
+  { path: '/canal/:orgId', element: <WhistleblowingChannel /> },
   // Tablet compartida: sin sesión de nadie, se identifica con su propio token.
   { path: '/kiosk', element: <Kiosk /> },
   {
@@ -116,6 +132,9 @@ export const router = createBrowserRouter([
           { path: '/timesheets', element: <Timesheets /> },
           { path: '/absences', element: <Absences /> },
           { path: '/alerts', element: <Alerts /> },
+          { path: '/credentials', element: <Credentials /> },
+          { path: '/canal', element: <ChannelRedirect /> },
+          { path: '/whistleblowing', element: <Whistleblowing /> },
           { path: '/sites', element: <Sites /> },
           { path: '/settings', element: <Settings /> },
           { path: '/company', element: <Company /> },

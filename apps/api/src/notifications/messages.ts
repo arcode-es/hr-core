@@ -76,6 +76,16 @@ const ES: Texts = {
   ABSENCE_REVIEWED: (p) => (p.approved ? `Tu ausencia${range(p, 'es')} ha sido aprobada.` : `Tu ausencia${range(p, 'es')} ha sido rechazada.`),
   ALERT: (p) => alertText(p, 'es'),
   DOCUMENT_REMINDER: (p) => (p.overdue ? `Ha vencido el plazo de «${p.title}».` : `Recuerda: «${p.title}» vence el ${due(p, 'es')}.`),
+  WHISTLEBLOWING_RECEIVED: () => 'Nueva comunicación en el canal de denuncias.',
+  WHISTLEBLOWING_MESSAGE: () => 'Nuevo mensaje en el canal de denuncias.',
+  WHISTLEBLOWING_DEADLINE: (p) => (p.stage === '7' ? `Canal de denuncias: el acuse de recibo vence el ${due(p, 'es')}.` : `Canal de denuncias: el plazo de respuesta vence el ${due(p, 'es')}.`),
+  SHIFT_SWAP_REQUESTED: (p) => `${p.name} te propone cambiar su turno del ${due(p, 'es')}.`,
+  SHIFT_SWAP_PENDING: (p) => `${p.name} y ${p.peer} quieren cambiar un turno: falta tu aprobación.`,
+  SHIFT_SWAP_RESULT: (p) => (p.swapOutcome === 'approved' ? 'Cambio de turno aprobado: tu horario está actualizado.' : p.swapOutcome === 'declined' ? `${p.name} no acepta el cambio de turno.` : 'El cambio de turno no se ha aprobado.'),
+  CREDENTIAL_EXPIRING: (p) => {
+    const whose = p.name ? ` de ${p.name}` : '';
+    return p.stage === 'expired' ? `«${p.title}»${whose} ha caducado.` : `«${p.title}»${whose} caduca el ${due(p, 'es')}.`;
+  },
 };
 
 const EN: Texts = {
@@ -92,6 +102,16 @@ const EN: Texts = {
   ABSENCE_REVIEWED: (p) => (p.approved ? `Your time off${range(p, 'en')} was approved.` : `Your time off${range(p, 'en')} was rejected.`),
   ALERT: (p) => alertText(p, 'en'),
   DOCUMENT_REMINDER: (p) => (p.overdue ? `“${p.title}” is overdue.` : `Reminder: “${p.title}” is due on ${due(p, 'en')}.`),
+  WHISTLEBLOWING_RECEIVED: () => 'New report in the whistleblowing channel.',
+  WHISTLEBLOWING_MESSAGE: () => 'New message in the whistleblowing channel.',
+  WHISTLEBLOWING_DEADLINE: (p) => (p.stage === '7' ? `Whistleblowing channel: acknowledgement due on ${due(p, 'en')}.` : `Whistleblowing channel: response due on ${due(p, 'en')}.`),
+  SHIFT_SWAP_REQUESTED: (p) => `${p.name} offers to swap their shift on ${due(p, 'en')}.`,
+  SHIFT_SWAP_PENDING: (p) => `${p.name} and ${p.peer} want to swap a shift: it needs your approval.`,
+  SHIFT_SWAP_RESULT: (p) => (p.swapOutcome === 'approved' ? 'Shift swap approved: your schedule is updated.' : p.swapOutcome === 'declined' ? `${p.name} declined the shift swap.` : 'The shift swap was not approved.'),
+  CREDENTIAL_EXPIRING: (p) => {
+    const whose = p.name ? ` (${p.name})` : '';
+    return p.stage === 'expired' ? `“${p.title}”${whose} has expired.` : `“${p.title}”${whose} expires on ${due(p, 'en')}.`;
+  },
 };
 
 export const pushText = (locale: string, type: NotificationTypeId, payload: NotificationPayload): string => (locale === 'en' ? EN : ES)[type](payload);

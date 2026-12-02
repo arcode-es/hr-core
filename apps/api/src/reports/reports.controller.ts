@@ -1,5 +1,5 @@
 import { Controller, Get, Query, Res } from '@nestjs/common';
-import { type PayrollExportQuery, payrollExportQuerySchema, ReportQuery, reportQuerySchema, type SiteCostReport, siteCostQuerySchema, type TeamReportQuery, teamReportQuerySchema } from '@hr/shared';
+import { type PayrollExportQuery, payrollExportQuerySchema, ReportQuery, reportQuerySchema, type SiteCostQuery, type SiteCostReport, siteCostQuerySchema, type TeamReportQuery, teamReportQuerySchema } from '@hr/shared';
 import type { Response } from 'express';
 import { AuthUser, CurrentUser, CurrentWorkspace, Roles, WorkspaceContext } from '../common/context';
 import { ZodPipe } from '../common/zod.pipe';
@@ -7,6 +7,7 @@ import { expensesCsv, expensesPdf, expensesXlsx } from './expenses.render';
 import { payrollCsv, payrollXlsx, sitesXlsx } from './management.render';
 import { ManagementReportsService } from './management.service';
 import { ReportsService } from './reports.service';
+import { TEXT } from './text';
 import { teamTimesheetPdf, teamTimesheetXlsx, timesheetCsv, timesheetDetailPdf, timesheetPdf, timesheetXlsx } from './timesheet.render';
 
 const MIME = {
@@ -45,54 +46,58 @@ export class ReportsController {
   @Get('payroll-export')
   @Roles('ADMIN')
   async payrollExport(@CurrentUser() user: AuthUser, @CurrentWorkspace() ws: WorkspaceContext, @Query(new ZodPipe(payrollExportQuerySchema)) q: PayrollExportQuery, @Res() res: Response): Promise<void> {
-    const data = await this.management.payroll(user.id, ws, q.month);
-    const body = q.format === 'csv' ? payrollCsv(data) : await payrollXlsx({ ...data, month: q.month });
-    send(res, body, q.format, `gestoria-${q.month}`);
+    const [data, lang] = await Promise.all([this.management.payroll(user.id, ws, q.month), this.reports.language(user.id, q.lang)]);
+    const body = q.format === 'csv' ? payrollCsv(data, lang) : await payrollXlsx({ ...data, month: q.month }, lang);
+    send(res, body, q.format, `${TEXT[lang].filePayroll}-${q.month}`);
   }
 
   /** Coste estimado y gastos de cada obra o centro en el mes. */
   @Get('sites')
   @Roles('ADMIN')
-  sites(@CurrentUser() user: AuthUser, @CurrentWorkspace() ws: WorkspaceContext, @Query(new ZodPipe(siteCostQuerySchema)) q: { month: string }): Promise<SiteCostReport> {
+  sites(@CurrentUser() user: AuthUser, @CurrentWorkspace() ws: WorkspaceContext, @Query(new ZodPipe(siteCostQuerySchema)) q: SiteCostQuery): Promise<SiteCostReport> {
     return this.management.sites(user.id, ws, q.month);
   }
 
   @Get('sites.xlsx')
   @Roles('ADMIN')
-  async sitesXlsx(@CurrentUser() user: AuthUser, @CurrentWorkspace() ws: WorkspaceContext, @Query(new ZodPipe(siteCostQuerySchema)) q: { month: string }, @Res() res: Response): Promise<void> {
-    const [report, team] = await Promise.all([this.management.sites(user.id, ws, q.month), this.reports.teamTimesheets(user.id, ws, q.month).then((t) => t.organization)]);
-    send(res, await sitesXlsx(report, team), 'xlsx', `coste-por-obra-${q.month}`);
+  async sitesXlsx(@CurrentUser() user: AuthUser, @CurrentWorkspace() ws: WorkspaceContext, @Query(new ZodPipe(siteCostQuerySchema)) q: SiteCostQuery, @Res() res: Response): Promise<void> {
+    const [report, team, lang] = await Promise.all([
+      this.management.sites(user.id, ws, q.month),
+      this.reports.teamTimesheets(user.id, ws, q.month).then((t) => t.organization),
+      this.reports.language(user.id, q.lang),
+    ]);
+    send(res, await sitesXlsx(report, team, lang), 'xlsx', `${TEXT[lang].fileSites}-${q.month}`);
   }
 
   /** Informe oficial de registro de jornada del mes. */
   @Get('timesheet')
   async timesheet(@CurrentUser() user: AuthUser, @CurrentWorkspace() ws: WorkspaceContext, @Query(new ZodPipe(reportQuerySchema)) q: ReportQuery, @Res() res: Response): Promise<void> {
-    const data = await this.reports.timesheet(user.id, ws, q.month, q.userId);
-    const body = q.format === 'pdf' ? await timesheetPdf(data) : q.format === 'xlsx' ? await timesheetXlsx(data) : timesheetCsv(data);
-    send(res, body, q.format, `registro-jornada-${q.month}-${slug(data.person.fullName)}`);
+    const [data, lang] = await Promise.all([this.reports.timesheet(user.id, ws, q.month, q.userId), this.reports.language(user.id, q.lang)]);
+    const body = q.format === 'pdf' ? await timesheetPdf(data, lang) : q.format === 'xlsx' ? await timesheetXlsx(data, lang) : timesheetCsv(data, lang);
+    send(res, body, q.format, `${TEXT[lang].fileTimesheet}-${q.month}-${slug(data.person.fullName)}`);
   }
 
   /** Registro de toda la plantilla (la que ve quien lo pide): Excel con resumen y una hoja por persona, o un PDF con todos. */
   @Get('team-timesheet')
   @Roles('ADMIN', 'MANAGER', 'INSPECTOR')
   async teamTimesheet(@CurrentUser() user: AuthUser, @CurrentWorkspace() ws: WorkspaceContext, @Query(new ZodPipe(teamReportQuerySchema)) q: TeamReportQuery, @Res() res: Response): Promise<void> {
-    const { organization, reports } = await this.reports.teamTimesheets(user.id, ws, q.month);
-    const body = q.format === 'pdf' ? await teamTimesheetPdf(reports) : await teamTimesheetXlsx(reports, q.month, organization);
-    send(res, body, q.format, `registro-jornada-plantilla-${q.month}`);
+    const [{ organization, reports }, lang] = await Promise.all([this.reports.teamTimesheets(user.id, ws, q.month), this.reports.language(user.id, q.lang)]);
+    const body = q.format === 'pdf' ? await teamTimesheetPdf(reports, lang) : await teamTimesheetXlsx(reports, q.month, organization, lang);
+    send(res, body, q.format, `${TEXT[lang].fileTeam}-${q.month}`);
   }
 
   /** Informe detallado con coordenadas, horas exactas y fotos de evidencia. Solo PDF. */
   @Get('timesheet-detail')
   async detail(@CurrentUser() user: AuthUser, @CurrentWorkspace() ws: WorkspaceContext, @Query(new ZodPipe(reportQuerySchema)) q: ReportQuery, @Res() res: Response): Promise<void> {
-    const data = await this.reports.timesheet(user.id, ws, q.month, q.userId);
-    send(res, await timesheetDetailPdf(data, (key) => this.reports.photo(key)), 'pdf', `jornada-detallada-${q.month}-${slug(data.person.fullName)}`);
+    const [data, lang] = await Promise.all([this.reports.timesheet(user.id, ws, q.month, q.userId), this.reports.language(user.id, q.lang)]);
+    send(res, await timesheetDetailPdf(data, (key) => this.reports.photo(key), lang), 'pdf', `${TEXT[lang].fileDetail}-${q.month}-${slug(data.person.fullName)}`);
   }
 
   /** Liquidación de gastos y dietas del mes, con los tickets. */
   @Get('expenses')
   async expenses(@CurrentUser() user: AuthUser, @CurrentWorkspace() ws: WorkspaceContext, @Query(new ZodPipe(reportQuerySchema)) q: ReportQuery, @Res() res: Response): Promise<void> {
-    const data = await this.reports.expenses(user.id, ws, q.month, q.userId);
-    const body = q.format === 'pdf' ? await expensesPdf(data, (key) => this.reports.photo(key)) : q.format === 'xlsx' ? await expensesXlsx(data) : expensesCsv(data);
-    send(res, body, q.format, `liquidacion-gastos-${q.month}-${slug(data.person.fullName)}`);
+    const [data, lang] = await Promise.all([this.reports.expenses(user.id, ws, q.month, q.userId), this.reports.language(user.id, q.lang)]);
+    const body = q.format === 'pdf' ? await expensesPdf(data, (key) => this.reports.photo(key), lang) : q.format === 'xlsx' ? await expensesXlsx(data, lang) : expensesCsv(data, lang);
+    send(res, body, q.format, `${TEXT[lang].fileExpenses}-${q.month}-${slug(data.person.fullName)}`);
   }
 }

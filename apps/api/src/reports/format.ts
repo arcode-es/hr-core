@@ -1,28 +1,34 @@
+import type { ReportLang } from './text';
+
+/** Configuración regional de cada idioma: inglés británico (fechas día/mes/año, como en España). */
+const LOCALE: Record<ReportLang, string> = { es: 'es-ES', en: 'en-GB' };
+
 const cache = new Map<string, Intl.DateTimeFormat>();
 
-function fmt(tz: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
-  const key = tz + JSON.stringify(options);
+function fmt(lang: ReportLang, tz: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = lang + tz + JSON.stringify(options);
   let f = cache.get(key);
-  if (!f) cache.set(key, (f = new Intl.DateTimeFormat('es-ES', { timeZone: tz, ...options })));
+  if (!f) cache.set(key, (f = new Intl.DateTimeFormat(LOCALE[lang], { timeZone: tz, ...options })));
   return f;
 }
 
-export const hhmm = (d: Date, tz: string): string => fmt(tz, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d);
-export const hhmmss = (d: Date, tz: string): string => fmt(tz, { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(d);
-export const dateTime = (d: Date, tz: string): string =>
-  fmt(tz, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d);
+export const hhmm = (d: Date, tz: string): string => fmt('es', tz, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d);
+export const hhmmss = (d: Date, tz: string): string => fmt('es', tz, { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(d);
+export const dateTime = (d: Date, tz: string, lang: ReportLang = 'es'): string =>
+  fmt(lang, tz, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d);
 
-/** "2026-11-10" → "mar 10". */
-export function dayLabel(date: string): string {
+/** "2026-11-10" → "mar 10" / "Tue 10". */
+export function dayLabel(date: string, lang: ReportLang = 'es'): string {
   const d = new Date(`${date}T12:00:00Z`);
-  const weekday = new Intl.DateTimeFormat('es-ES', { weekday: 'short', timeZone: 'UTC' }).format(d).replace('.', '');
+  const weekday = new Intl.DateTimeFormat(LOCALE[lang], { weekday: 'short', timeZone: 'UTC' }).format(d).replace('.', '');
   return `${weekday} ${d.getUTCDate()}`;
 }
 
-/** "2026-11" → "noviembre de 2026". */
-export const monthLabel = (month: string): string =>
-  new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-15T12:00:00Z`));
+/** "2026-11" → "noviembre de 2026" / "November 2026". */
+export const monthLabel = (month: string, lang: ReportLang = 'es'): string =>
+  new Intl.DateTimeFormat(LOCALE[lang], { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-15T12:00:00Z`));
 
+/** "2026-03-02" → "02/03/2026" (igual en los dos idiomas). */
 export const esDate = (date: string): string => `${date.slice(8, 10)}/${date.slice(5, 7)}/${date.slice(0, 4)}`;
 
 /** 27000 → "7:30". Vacío si es cero, para que la tabla respire. */
@@ -35,32 +41,19 @@ export function hm(seconds: number, blankZero = true): string {
 /** Horas decimales para hojas de cálculo. */
 export const hoursDecimal = (seconds: number): number => Math.round((seconds / 3600) * 100) / 100;
 
-export const money = (n: number, currency: string): string => new Intl.NumberFormat('es-ES', { style: 'currency', currency }).format(n);
+export const money = (n: number, currency: string, lang: ReportLang = 'es'): string => new Intl.NumberFormat(LOCALE[lang], { style: 'currency', currency }).format(n);
 
-export const coords = (lat: number | null, lng: number | null, accuracy: number | null): string =>
-  lat === null || lng === null ? 'sin posición' : `${lat.toFixed(6)}, ${lng.toFixed(6)}${accuracy !== null ? ` (±${Math.round(accuracy)} m)` : ''}`;
-
-/** CSV con punto y coma y BOM: se abre bien en un Excel en español. */
-export function csv(rows: (string | number)[][]): Buffer {
+/**
+ * CSV con BOM. En español, «;» y coma decimal (lo que abre bien un Excel en español);
+ * en inglés, «,» y punto decimal.
+ */
+export function csv(rows: (string | number)[][], lang: ReportLang = 'es'): Buffer {
+  const sep = lang === 'en' ? ',' : ';';
   const cell = (v: string | number): string => {
-    const s = typeof v === 'number' ? String(v).replace('.', ',') : v;
+    const s = typeof v === 'number' ? (lang === 'en' ? String(v) : String(v).replace('.', ',')) : v;
     // Neutraliza fórmulas: una celda que empieza por = + - @ no debe ejecutarse al abrir el archivo.
     const safe = /^[=+\-@\t\r]/.test(s) && typeof v !== 'number' ? `'${s}` : s;
-    return /[";\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+    return safe.includes(sep) || /["\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
   };
-  return Buffer.from('﻿' + rows.map((r) => r.map(cell).join(';')).join('\r\n') + '\r\n', 'utf8');
+  return Buffer.from('﻿' + rows.map((r) => r.map(cell).join(sep)).join('\r\n') + '\r\n', 'utf8');
 }
-
-export const EXPENSE_CATEGORY_ES: Record<string, string> = {
-  MEAL: 'Comida',
-  FUEL: 'Combustible',
-  TOLL: 'Peaje / Parking',
-  LODGING: 'Alojamiento',
-  MATERIAL: 'Material',
-  MILEAGE: 'Kilometraje',
-  OTHER: 'Otros',
-};
-export const EXPENSE_STATUS_ES: Record<string, string> = { PENDING: 'Pendiente', APPROVED: 'Aprobado', REJECTED: 'Rechazado', REIMBURSED: 'Pagado' };
-export const PAYMENT_ES: Record<string, string> = { EMPLOYEE_PAID: 'Adelantado', COMPANY_CARD: 'Tarjeta empresa' };
-export const SEGMENT_ES = (type: string, breakKind: string | null): string =>
-  type === 'WORK' ? 'Trabajo' : type === 'TRAVEL' ? 'Desplazamiento' : breakKind === 'MEAL' ? 'Pausa (comida)' : 'Pausa (descanso)';

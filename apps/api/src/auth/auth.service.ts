@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import type { ChangePasswordInput, LoginInput, RegisterInput, ResetPasswordInput, SessionDto } from '@hr/shared';
+import type { ChangePasswordInput, LoginInput, MfaChallengeResponse, MfaVerifyInput, RegisterInput, ResetPasswordInput, SessionDto } from '@hr/shared';
 import * as argon2 from 'argon2';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type { RequestMeta } from '../common/context';
@@ -11,12 +11,15 @@ import { Deployment } from '../deployment/deployment';
 import { MailService } from '../mail/mail.service';
 import { passwordChangedEmail, passwordResetEmail, verifyEmail } from '../mail/templates';
 import { PrismaService } from '../prisma/prisma.service';
+import { MfaService } from './mfa/mfa.service';
 
 export interface IssuedTokens {
   accessToken: string;
   expiresIn: number;
   refreshToken: string;
   refreshExpiresAt: Date;
+  /** Alguna empresa le exige el doble factor y aún no lo tiene. */
+  mfaSetupRequired?: boolean;
 }
 
 const UNITS: Record<string, number> = { s: 1, m: 60, h: 3600, d: 86400 };
@@ -48,14 +51,18 @@ export class AuthService {
   private readonly refreshTtl: number;
   private readonly maxAttempts: number;
   private readonly lockMs: number;
+  /** Firma de los desafíos del doble factor: distinta de la de las sesiones, para que no se confundan. */
+  private readonly challengeSecret: string;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
     private readonly mail: MailService,
     private readonly deployment: Deployment,
+    private readonly mfa: MfaService,
     config: ConfigService<Env, true>,
   ) {
+    this.challengeSecret = `${config.get('JWT_ACCESS_SECRET', { infer: true })}:mfa-challenge`;
     this.accessTtl = ttlSeconds(config.get('JWT_ACCESS_TTL', { infer: true }));
     this.refreshTtl = ttlSeconds(config.get('JWT_REFRESH_TTL', { infer: true }));
     this.maxAttempts = config.get('LOGIN_MAX_ATTEMPTS', { infer: true });
@@ -105,7 +112,7 @@ export class AuthService {
    * Tras varios intentos fallidos seguidos la cuenta se bloquea unos minutos. En la
    * demo no: cualquiera podría dejar sin acceso a los demás visitantes con claves falsas.
    */
-  async login(dto: LoginInput, meta: RequestMeta): Promise<IssuedTokens> {
+  async login(dto: LoginInput, meta: RequestMeta): Promise<IssuedTokens | MfaChallengeResponse> {
     const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
     const lockout = !this.deployment.isDemo;
     if (user && lockout && user.lockedUntil && user.lockedUntil > new Date()) throw new ForbiddenException({ code: 'ACCOUNT_LOCKED' });
@@ -114,14 +121,7 @@ export class AuthService {
     // tarda lo mismo y el tiempo no delata qué correos están registrados.
     const matches = await argon2.verify(user?.passwordHash ?? (await this.dummyHash()), dto.password).catch(() => false);
     if (!user || !matches) {
-      if (user && lockout) {
-        // Incremento atómico en la base de datos: intentos simultáneos no se pisan el contador.
-        const { failedLogins } = await this.prisma.user.update({ where: { id: user.id }, data: { failedLogins: { increment: 1 } }, select: { failedLogins: true } });
-        if (failedLogins >= this.maxAttempts) {
-          await this.prisma.user.update({ where: { id: user.id }, data: { failedLogins: 0, lockedUntil: new Date(Date.now() + this.lockMs) } });
-          throw new ForbiddenException({ code: 'ACCOUNT_LOCKED' });
-        }
-      }
+      if (user && lockout) await this.countFailure(user.id);
       throw new UnauthorizedException({ code: 'INVALID_CREDENTIALS' });
     }
     // El bloqueo pudo activarse mientras se verificaba esta contraseña (intentos en paralelo).
@@ -130,8 +130,64 @@ export class AuthService {
       if (fresh?.lockedUntil && fresh.lockedUntil > new Date()) throw new ForbiddenException({ code: 'ACCOUNT_LOCKED' });
     }
     if (!user.active) throw new ForbiddenException({ code: 'ACCOUNT_DISABLED' });
+    // Con doble factor, la contraseña solo da un desafío de 5 minutos: la sesión llega con el código.
+    if (user.totpEnabledAt) {
+      const challenge = await this.jwt.signAsync({ sub: user.id, mfa: true }, { secret: this.challengeSecret, expiresIn: '5m' });
+      return { mfaRequired: true, challenge };
+    }
     await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date(), failedLogins: 0, lockedUntil: null } });
     return this.issue(user.id, meta);
+  }
+
+  /** Segundo paso del login: canjea el desafío y el código (de la app o de recuperación) por la sesión. */
+  async verifyMfa(dto: MfaVerifyInput, meta: RequestMeta): Promise<IssuedTokens> {
+    let userId: string;
+    try {
+      const claims = await this.jwt.verifyAsync<{ sub: string; mfa?: boolean }>(dto.challenge, { secret: this.challengeSecret });
+      if (claims.mfa !== true) throw new Error('no es un desafío');
+      userId = claims.sub;
+    } catch {
+      throw new UnauthorizedException({ code: 'MFA_REQUIRED' });
+    }
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { active: true, totpEnabledAt: true } });
+    if (!user?.totpEnabledAt) throw new UnauthorizedException({ code: 'MFA_REQUIRED' });
+    const lockout = !this.deployment.isDemo;
+    // Cada intento se reserva antes de comprobar el código, en una sola operación: muchas peticiones a la vez
+    // no pueden probar más códigos de los que permite el bloqueo.
+    let attempt = 0;
+    if (lockout) {
+      const rows = await this.prisma.$queryRaw<{ failed_logins: number }[]>`
+        UPDATE users SET failed_logins = failed_logins + 1
+        WHERE id = ${userId}::uuid AND (locked_until IS NULL OR locked_until <= now())
+        RETURNING failed_logins`;
+      if (!rows.length) throw new ForbiddenException({ code: 'ACCOUNT_LOCKED' });
+      attempt = rows[0]!.failed_logins;
+      if (attempt > this.maxAttempts) await this.lock(userId);
+    }
+    if (!user.active) throw new ForbiddenException({ code: 'ACCOUNT_DISABLED' });
+    if (!(await this.mfa.check(userId, dto.code))) {
+      // Los códigos erróneos cuentan igual que las contraseñas erróneas.
+      if (lockout && attempt >= this.maxAttempts) await this.lock(userId);
+      throw new BadRequestException({ code: 'MFA_INVALID' });
+    }
+    await this.prisma.user.update({ where: { id: userId }, data: { lastLoginAt: new Date(), failedLogins: 0, lockedUntil: null } });
+    return this.issue(userId, meta);
+  }
+
+  /** Bloquea la cuenta el tiempo configurado y lo dice. */
+  private async lock(userId: string): Promise<never> {
+    await this.prisma.user.update({ where: { id: userId }, data: { failedLogins: 0, lockedUntil: new Date(Date.now() + this.lockMs) } });
+    throw new ForbiddenException({ code: 'ACCOUNT_LOCKED' });
+  }
+
+  /** Suma un intento fallido; al llegar al límite bloquea la cuenta y lo dice. */
+  private async countFailure(userId: string): Promise<void> {
+    // Incremento atómico en la base de datos: intentos simultáneos no se pisan el contador.
+    const { failedLogins } = await this.prisma.user.update({ where: { id: userId }, data: { failedLogins: { increment: 1 } }, select: { failedLogins: true } });
+    if (failedLogins >= this.maxAttempts) {
+      await this.prisma.user.update({ where: { id: userId }, data: { failedLogins: 0, lockedUntil: new Date(Date.now() + this.lockMs) } });
+      throw new ForbiddenException({ code: 'ACCOUNT_LOCKED' });
+    }
   }
 
   // ── Confirmación del correo ────────────────────────────────────────────
@@ -360,6 +416,17 @@ export class AuthService {
       },
     });
     const accessToken = await this.jwt.signAsync({ sub: userId }, { expiresIn: this.accessTtl });
-    return { accessToken, expiresIn: this.accessTtl, refreshToken, refreshExpiresAt };
+    const mfaSetupRequired = await this.mfaSetupRequired(userId);
+    return { accessToken, expiresIn: this.accessTtl, refreshToken, refreshExpiresAt, ...(mfaSetupRequired ? { mfaSetupRequired } : {}) };
+  }
+
+  /** ¿Administra o supervisa en alguna empresa que exige doble factor, sin tenerlo activo? */
+  private async mfaSetupRequired(userId: string): Promise<boolean> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { totpEnabledAt: true } });
+    if (!user || user.totpEnabledAt) return false;
+    const count = await this.prisma.membership.count({
+      where: { userId, active: true, role: { in: ['ADMIN', 'MANAGER'] }, organization: { settings: { path: ['requireMfaForManagers'], equals: true } } },
+    });
+    return count > 0;
   }
 }

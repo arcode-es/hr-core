@@ -1,3 +1,4 @@
+import { WhistleblowingService } from '../whistleblowing/whistleblowing.service';
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DEFAULT_ORGANIZATION_SETTINGS, type ExpenseInput, resolveSettings, type Role } from '@hr/shared';
@@ -112,6 +113,7 @@ export class DemoService implements OnModuleInit, OnApplicationBootstrap {
     private readonly documents: DocumentsService,
     private readonly absences: AbsencesService,
     private readonly documentJobs: DocumentJobsService,
+    private readonly whistleblowing: WhistleblowingService,
     config: ConfigService<Env, true>,
   ) {
     this.password = config.get('DEMO_PASSWORD', { infer: true });
@@ -221,6 +223,7 @@ export class DemoService implements OnModuleInit, OnApplicationBootstrap {
           geoNoticeText: 'La ubicación de los fichajes solo la consultan el jefe de obra y Administración, y únicamente para comprobar la asistencia a cada obra.',
           monthlyTimesheet: { enabled: true, day: 3, requireSignature: true },
           overtimeSurchargePct: 25,
+          whistleblowingEnabled: true,
         },
       },
     });
@@ -501,6 +504,38 @@ export class DemoService implements OnModuleInit, OnApplicationBootstrap {
         resolvedAt: at(anaForgot, '17:05'),
         resolvedById: users.manager.id,
       },
+    });
+
+    // ── Canal de denuncias: activo, gestionado por Administración, con una comunicación de ejemplo ──
+    await this.prisma.membership.updateMany({ where: { organizationId: org.id, userId: users.admin.id }, data: { whistleblowingManager: true } });
+    await this.whistleblowing.seedDemo(
+      org.id,
+      { category: 'SAFETY', description: 'En la obra de la calle Colón el andamio de la fachada norte no tiene barandilla en el tercer nivel desde hace dos semanas. Se ha avisado de palabra al encargado y sigue igual.', anonymous: true },
+      at(addDays(today, -3), '21:14'),
+      'Hemos recibido tu comunicación. La persona responsable del canal la revisará con confidencialidad y te responderá aquí en un plazo máximo de tres meses.',
+    );
+
+    // ── Formación y certificados: uno caducado, otro a punto y el resto al día ──
+    const credential = (person: Person, kind: 'MEDICAL_CHECK' | 'SAFETY_TRAINING' | 'MACHINERY_LICENSE' | 'DRIVING_LICENSE', name: string, issued: number, expires: number | null) => ({
+      organizationId: org.id,
+      userId: users[person].id,
+      kind,
+      name,
+      issuedOn: new Date(`${addDays(today, issued)}T00:00:00Z`),
+      expiresOn: expires === null ? null : new Date(`${addDays(today, expires)}T00:00:00Z`),
+      createdById: users.admin.id,
+    });
+    await this.prisma.credential.createMany({
+      data: [
+        credential('luis', 'SAFETY_TRAINING', 'PRL 20 h construcción', -900, 560),
+        credential('luis', 'MEDICAL_CHECK', 'Reconocimiento médico anual', -340, 25),
+        credential('luis', 'MACHINERY_LICENSE', 'Carretilla elevadora', -1100, 730),
+        credential('ana', 'SAFETY_TRAINING', 'PRL 60 h nivel básico', -400, 1060),
+        credential('ana', 'MEDICAL_CHECK', 'Reconocimiento médico anual', -372, -7),
+        credential('ana', 'MACHINERY_LICENSE', 'Plataforma elevadora (PEMP)', -1800, 6),
+        credential('manager', 'SAFETY_TRAINING', 'Coordinación de seguridad y salud', -700, null),
+        credential('manager', 'DRIVING_LICENSE', 'Carné de conducir C', -3000, 900),
+      ],
     });
 
     // ── Correcciones y jornadas manuales pendientes de validar ───────────

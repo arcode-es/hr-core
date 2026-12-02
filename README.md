@@ -13,7 +13,7 @@
 
 </div>
 
-![HR-Core admin home screen](docs/img/inicio.jpg)
+![HR-Core admin home screen](docs/img/en/inicio.jpg)
 
 HR-Core is a web app your staff use from their phones, with no app store needed, to clock in with location, check
 their schedule, request time off, upload receipts and sign documents. Managers approve timesheets and plan the
@@ -25,26 +25,29 @@ It runs with Docker on a server you control: **your staff's data never leaves yo
 
 ## Features
 
-![Clocking in, handover notes, schedule, expenses and signing on a phone](docs/img/movil.jpg)
+![Clocking in, handover notes, schedule, expenses and signing on a phone](docs/img/en/movil.jpg)
 
 - **Time tracking:** clock in, breaks and clock out with location checks; QR codes at the entrance; shared tablet
   kiosk with PIN or ID card; works offline; optional photo; approved corrections with a full audit trail; shift
   handover notes.
-- **Scheduling:** weekly and monthly rota per site, rotating shift patterns and an hours bank (regular, overtime,
-  night and travel hours).
+- **Scheduling:** weekly and monthly rota per site, rotating shift patterns, shift swaps between colleagues with
+  approval, availability, and an hours bank (regular, overtime, night and travel hours), with an iCal feed for each
+  person's calendar.
 - **Leave:** holidays, personal days, sick leave and paid leave with approval, team calendar and public holidays.
-- **Expenses:** receipt photos, mileage, approval and settlement, allocated to each site.
+- **Expenses:** receipt photos read on your own server (amount, VAT, date and merchant), mileage, approval and settlement, allocated to each site.
 - **Documents:** contracts and notices signed on the phone, payslips split from a single PDF, monthly time record
-  ready to sign.
+  ready to sign, and training and certificates (medical check-ups, health and safety, licences) with expiry reminders.
 - **Management:** timesheet approval, working-time and rest alerts, cost per site, PDF/Excel/CSV reports and a
   monthly export for your payroll provider.
+- **Whistleblowing channel** (Spanish Law 2/2023): anonymous reports with a tracking code, deadlines, encrypted
+  content and a register, handled only by the appointed managers.
 - **Company and privacy:** your own branding, departments, roles (employee, manager, admin, inspector), geolocation
   notice, retention periods and personal data export (GDPR).
 - **Installable app** on Android, iPhone, tablets and desktop, with push notifications. In Spanish and English.
 
 | Rota | Timesheet approval | Cost per site |
 |---|---|---|
-| ![Rota](docs/img/cuadrante.jpg) | ![Timesheet approval](docs/img/validar.jpg) | ![Cost per site](docs/img/coste-obra.jpg) |
+| ![Rota](docs/img/en/cuadrante.jpg) | ![Timesheet approval](docs/img/en/validar.jpg) | ![Cost per site](docs/img/en/coste-obra.jpg) |
 
 ## Install
 
@@ -71,12 +74,15 @@ Starting from scratch with a cloud server? → [Install on a VPS](docs/en/vps.md
 
 ## Documentation
 
-- [Full documentation](docs/en/README.md): install, [customize](docs/en/customize.md),
+- [Documentation website](https://arcode-es.github.io/hr-core/en/), with search, or the same pages here:
+  [full documentation](docs/en/README.md): install, [customize](docs/en/customize.md),
   [manage](docs/en/manage.md) (backups, updates, moving servers) and [troubleshooting](docs/en/troubleshooting.md).
-- PDF user guides to hand out (in Spanish): [staff](docs/manuales/manual-trabajadores.pdf),
-  [managers](docs/manuales/manual-responsables.pdf) and [admins](docs/manuales/manual-administracion.pdf).
+- PDF user guides to hand out: [staff](docs/manuales/user-guide-staff.pdf),
+  [managers](docs/manuales/user-guide-managers.pdf) and [admins](docs/manuales/user-guide-admins.pdf)
+  (in Spanish: [plantilla](docs/manuales/manual-trabajadores.pdf), [responsables](docs/manuales/manual-responsables.pdf),
+  [administración](docs/manuales/manual-administracion.pdf)).
 - [Build your own HR tool on HR-Core](docs/en/build-on.md).
-- [Development and architecture](docs/es/desarrollo.md) (in Spanish).
+- [Development and architecture](docs/en/development.md).
 
 ## Rather have it managed for you?
 

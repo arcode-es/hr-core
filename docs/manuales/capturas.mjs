@@ -17,18 +17,21 @@ const here = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(join(here, '../../apps/e2e/package.json'));
 const { chromium } = require('@playwright/test');
 const { PDFDocument, StandardFonts } = require('pdf-lib');
+import { LANG, t } from './idioma.mjs';
 
 const URL_BASE = (process.env.PROD_URL ?? 'https://arcode.es/HR-core/demo/').replace(/\/?$/, '/');
-const OUT = join(here, 'capturas');
+// MANUAL_LANG=en: la app en inglés y las capturas en capturas/en/.
+const OUT = join(here, 'capturas', ...(LANG === 'en' ? ['en'] : []));
 mkdirSync(OUT, { recursive: true });
 
-const common = { locale: 'es-ES', timezoneId: 'Europe/Madrid', colorScheme: 'light', baseURL: URL_BASE };
+const LOCALE = LANG === 'en' ? 'en-GB' : 'es-ES';
+const common = { locale: LOCALE, timezoneId: 'Europe/Madrid', colorScheme: 'light', baseURL: URL_BASE };
 const phone = { ...common, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const desktop = { ...common, viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1.5 };
 const tabletOptions = { ...common, viewport: { width: 1024, height: 768 }, deviceScaleFactor: 1.5, hasTouch: true };
 
 // --lang: las fechas y horas de los campos nativos salen en formato español.
-const browser = await chromium.launch({ args: ['--lang=es-ES'], env: { ...process.env, LANG: 'es_ES.UTF-8', LANGUAGE: 'es' } });
+const browser = await chromium.launch({ args: [`--lang=${LOCALE}`], env: { ...process.env, LANG: `${LOCALE.replace('-', '_')}.UTF-8`, LANGUAGE: LANG } });
 const failures = [];
 
 /** Guarda la pantalla (o solo un elemento) como JPEG. */
@@ -45,12 +48,14 @@ async function step(label, fn) {
     await fn();
   } catch (e) {
     failures.push(label);
-    console.log(`  ✗ ${label}: ${String(e.message).split('\n')[0]}`);
+    const line = /capturas\.mjs:(\d+)/.exec(String(e.stack))?.[1];
+    console.log(`  ✗ ${label}${line ? ` (línea ${line})` : ''}: ${String(e.message).split('\n')[0]}`);
   }
 }
 
 async function enter(account, options) {
   const context = await browser.newContext(options);
+  await context.addInitScript((lng) => localStorage.setItem('i18nextLng', lng), LANG);
   const page = await context.newPage();
   await page.goto('login');
   await page.getByRole('button', { name: account }).waitFor();
@@ -58,8 +63,8 @@ async function enter(account, options) {
 }
 
 /** El apartado de una página larga, por su título. */
-const section = (page, title) => page.locator('section').filter({ has: page.getByRole('heading', { name: title, exact: true }) }).last();
-const closeDialog = (page) => page.getByRole('button', { name: 'Cerrar' }).first().click();
+const section = (page, title) => page.locator('section').filter({ has: page.getByRole('heading', { name: t(title), exact: true }) }).last();
+const closeDialog = (page) => page.getByRole('button', { name: t('Cerrar') }).first().click();
 
 async function samplePdf(title, lines) {
   const pdf = await PDFDocument.create();
@@ -73,7 +78,7 @@ async function samplePdf(title, lines) {
 }
 
 async function drawSignature(page) {
-  const pad = page.getByRole('img', { name: 'Lienzo de firma' });
+  const pad = page.getByRole('img', { name: t('Lienzo de firma') });
   await pad.waitFor();
   await page.waitForTimeout(600);
   const box = await pad.boundingBox();
@@ -99,9 +104,9 @@ await elena.login();
 
 await step('enviar documento a firmar', async () => {
   await d.goto('documents');
-  await d.getByRole('button', { name: 'Enviar', exact: true }).click();
+  await d.getByRole('button', { name: t('Enviar'), exact: true }).click();
   await d.locator('input[type=file]').setInputFiles({
-    name: 'entrega-epis.pdf',
+    name: t('entrega-epis.pdf'),
     mimeType: 'application/pdf',
     buffer: await samplePdf('Entrega de equipos de protección individual', [
       'Se hace entrega del siguiente material, de uso obligatorio en la obra:',
@@ -111,32 +116,32 @@ await step('enviar documento a firmar', async () => {
       'La persona trabajadora declara haberlo recibido en buen estado.',
     ]),
   });
-  await d.getByLabel('Título').fill(DOC_TITLE);
-  await d.getByLabel('Tipo de documento').selectOption({ label: 'Prevención de riesgos / EPIs' });
-  await d.getByRole('checkbox', { name: /Luis Peña Gómez/ }).click();
-  await d.getByRole('radio', { name: 'Firmar', exact: true }).click();
+  await d.getByLabel(t('Título')).fill(DOC_TITLE);
+  await d.getByLabel(t('Tipo de documento')).selectOption({ label: t('Prevención de riesgos / EPIs') });
+  await d.getByRole('checkbox', { name: t(/Luis Peña Gómez/) }).click();
+  await d.getByRole('radio', { name: t('Firmar'), exact: true }).click();
   const due = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
-  await d.getByLabel('Fecha límite (opcional)').fill(due);
+  await d.getByLabel(t('Fecha límite (opcional)')).fill(due);
   await shot(d, 'd-documento-enviar');
-  await d.getByRole('button', { name: 'Enviar', exact: true }).last().click();
-  await d.getByText('Enviado a 1 persona').waitFor();
+  await d.getByRole('button', { name: t('Enviar'), exact: true }).last().click();
+  await d.getByText(t('Enviado a 1 persona')).waitFor();
 });
 
 await step('nóminas por DNI', async () => {
   await d.goto('documents');
-  await d.getByRole('link', { name: 'Enviar nóminas' }).click();
-  const [file] = await Promise.all([d.waitForEvent('download'), d.getByRole('button', { name: 'Descargar un PDF de ejemplo' }).click()]);
-  await d.locator('input[type=file]').setInputFiles({ name: 'nominas-ejemplo.pdf', mimeType: 'application/pdf', buffer: readFileSync(await file.path()) });
-  await d.getByText(/DNI\/NIE \w+/).first().waitFor();
+  await d.getByRole('link', { name: t('Enviar nóminas') }).click();
+  const [file] = await Promise.all([d.waitForEvent('download'), d.getByRole('button', { name: t('Descargar un PDF de ejemplo') }).click()]);
+  await d.locator('input[type=file]').setInputFiles({ name: t('nominas-ejemplo.pdf'), mimeType: 'application/pdf', buffer: readFileSync(await file.path()) });
+  await d.getByText(t(/DNI\/NIE \w+/)).first().waitFor();
   await shot(d, 'd-nominas', { full: true });
-  await d.getByRole('button', { name: 'Descartar' }).click();
+  await d.getByRole('button', { name: t('Descartar') }).click();
 });
 
 await step('quiosco: alta y código', async () => {
   await d.goto('company');
-  await d.getByLabel('Nombre del quiosco').fill('Tablet de la entrada');
-  await d.getByRole('button', { name: 'Añadir quiosco' }).click();
-  await d.getByRole('heading', { name: 'Empareja la tablet' }).waitFor();
+  await d.getByLabel(t('Nombre del quiosco')).fill('Tablet de la entrada');
+  await d.getByRole('button', { name: t('Añadir quiosco') }).click();
+  await d.getByRole('heading', { name: t('Empareja la tablet') }).waitFor();
   kioskCode = (await d.locator('dialog[open] p.font-mono.text-4xl').innerText()).trim();
   await shot(d, 'd-quiosco-codigo');
   await closeDialog(d);
@@ -150,7 +155,7 @@ await shot(m, 'm-acceso');
 await shot(m, 'm-acceso-completo', { full: true });
 await luis.login();
 await step('inicio', async () => {
-  await m.getByRole('heading', { name: /Luis/ }).waitFor();
+  await m.getByRole('heading', { name: t(/Luis/) }).waitFor();
   await shot(m, 'm-inicio');
 });
 
@@ -161,52 +166,52 @@ await step('situarse dentro de la obra', async () => {
   const latitude = site.latitude ?? site.lat;
   const longitude = site.longitude ?? site.lng ?? site.lon;
   await luis.context.setGeolocation({ latitude, longitude, accuracy: 8 });
-  await m.getByText(/Obra Av. del Puerto/).first().waitFor();
+  await m.getByText(t(/Obra Av. del Puerto/)).first().waitFor();
   await m.waitForTimeout(2000);
   await shot(m, 'm-ubicaciones');
 });
 
 await step('fichar', async () => {
   await m.goto('clock');
-  await m.getByRole('button', { name: 'Entendido' }).waitFor();
+  await m.getByRole('button', { name: t('Entendido') }).waitFor();
   await shot(m, 'm-aviso-ubicacion');
-  await m.getByRole('button', { name: 'Entendido' }).click();
-  await m.getByText(/Estás en /).waitFor();
+  await m.getByRole('button', { name: t('Entendido') }).click();
+  await m.getByText(t(/Estás en /)).waitFor();
   await shot(m, 'm-fichar-listo');
 
   await luis.context.setOffline(true);
-  await m.getByText(/Sin conexión/).first().waitFor();
-  await m.getByRole('button', { name: 'Iniciar jornada' }).click();
+  await m.getByText(t(/Sin conexión/)).first().waitFor();
+  await m.getByRole('button', { name: t('Iniciar jornada') }).click();
   await m.waitForTimeout(800);
   await shot(m, 'm-fichar-sin-conexion');
   await luis.context.setOffline(false);
-  await m.getByRole('button', { name: 'Pausa' }).waitFor();
+  await m.getByRole('button', { name: t('Pausa') }).waitFor();
   // Al iniciar la jornada llegan las notas de relevo que esperaban.
   await m.getByTestId('handover-note').first().waitFor();
   await m.evaluate(() => scrollTo(0, 0));
   await shot(m, 'm-relevo-recibida');
   while (await m.getByTestId('handover-note').count()) {
-    await m.getByTestId('handover-note').first().getByRole('button', { name: 'Entendido' }).click();
+    await m.getByTestId('handover-note').first().getByRole('button', { name: t('Entendido') }).click();
     await m.waitForTimeout(600);
   }
   await m.waitForTimeout(3000);
   await shot(m, 'm-fichar-trabajando');
 
-  await m.getByRole('button', { name: 'Pausa' }).click();
-  await m.getByText('¿Qué pausa es?').waitFor();
+  await m.getByRole('button', { name: t('Pausa') }).click();
+  await m.getByText(t('¿Qué pausa es?')).waitFor();
   await shot(m, 'm-fichar-pausa');
-  await m.getByRole('button', { name: /Comida/ }).click();
-  await m.getByRole('button', { name: 'Reanudar' }).waitFor();
+  await m.getByRole('button', { name: t(/Comida/) }).click();
+  await m.getByRole('button', { name: t('Reanudar') }).waitFor();
   await shot(m, 'm-fichar-en-pausa');
-  await m.getByRole('button', { name: 'Reanudar' }).click();
-  await m.getByRole('button', { name: 'Finalizar' }).click();
-  await m.getByText('¿Finalizar la jornada?').waitFor();
+  await m.getByRole('button', { name: t('Reanudar') }).click();
+  await m.getByRole('button', { name: t('Finalizar') }).click();
+  await m.getByText(t('¿Finalizar la jornada?')).waitFor();
   await shot(m, 'm-fichar-finalizar');
-  await m.getByLabel(/Nota de relevo/).fill('Dejo la hormigonera limpia. Faltan por recoger los puntales del forjado 2.');
+  await m.getByLabel(t(/Nota de relevo/)).fill('Dejo la hormigonera limpia. Faltan por recoger los puntales del forjado 2.');
   await shot(m, 'm-relevo-escribir');
-  await m.getByRole('button', { name: 'Finalizar jornada' }).click();
-  await m.getByRole('button', { name: 'Iniciar jornada' }).waitFor();
-  await m.getByText('Notas que has dejado').scrollIntoViewIfNeeded();
+  await m.getByRole('button', { name: t('Finalizar jornada') }).click();
+  await m.getByRole('button', { name: t('Iniciar jornada') }).waitFor();
+  await m.getByText(t('Notas que has dejado')).scrollIntoViewIfNeeded();
   await m.evaluate(() => scrollBy(0, 200));
   await shot(m, 'm-relevo-enviada');
   await m.evaluate(() => scrollTo(0, 0));
@@ -214,48 +219,49 @@ await step('fichar', async () => {
 
 await step('detalle y corrección de una jornada', async () => {
   await m.goto('clock');
-  await m.getByRole('button', { name: /^mar, 10 nov|^lun, 9 nov/ }).first().click();
+  // Una jornada ya terminada de días anteriores (con duración), sea cual sea la fecha de la demo.
+  await m.getByRole('button', { name: /\d+ h \d+ min/ }).nth(2).click();
   await m.waitForTimeout(1200);
   await shot(m, 'm-jornada-detalle');
-  await m.getByRole('button', { name: 'Corregir' }).click();
-  await m.getByText('Corregir jornada').waitFor();
-  await m.getByLabel('Motivo').fill('Olvidé finalizar y salí a las 16:00');
+  await m.getByRole('button', { name: t('Corregir'), exact: true }).click();
+  await m.getByText(t('Corregir jornada')).waitFor();
+  await m.getByLabel(t('Motivo')).fill('Olvidé finalizar y salí a las 16:00');
   await shot(m, 'm-jornada-corregir');
   await shot(m, 'm-jornada-corregir-completa', { of: m.locator('dialog[open]') });
 });
 
 await step('jornada a mano', async () => {
   await m.goto('clock');
-  await m.getByRole('button', { name: 'Añadir jornada' }).click();
-  await m.getByText('Jornada manual').waitFor();
+  await m.getByRole('button', { name: t('Añadir jornada') }).click();
+  await m.getByText(t('Jornada manual')).waitFor();
   await shot(m, 'm-jornada-manual');
 });
 
 await step('horario', async () => {
   await m.goto('schedule');
-  await m.getByText(/Libre/).first().waitFor();
+  await m.getByText(t(/Libre/)).first().waitFor();
   await shot(m, 'm-horario');
 });
 
 await step('ausencias', async () => {
   await m.goto('absences');
-  await m.getByRole('button', { name: 'Pedir ausencia' }).waitFor();
+  await m.getByRole('button', { name: t('Pedir ausencia') }).waitFor();
   await shot(m, 'm-ausencias');
-  await m.getByRole('button', { name: 'Pedir ausencia' }).click();
-  await m.getByLabel('Comentario (opcional)').fill('Mudanza');
+  await m.getByRole('button', { name: t('Pedir ausencia') }).click();
+  await m.getByLabel(t('Comentario (opcional)')).fill('Mudanza');
   await shot(m, 'm-ausencia-pedir');
 });
 
 await step('gastos', async () => {
   await m.goto('expenses');
-  await m.getByRole('button', { name: 'Añadir gasto' }).first().waitFor();
+  await m.getByRole('button', { name: t('Añadir gasto') }).first().waitFor();
   await shot(m, 'm-gastos');
-  await m.getByRole('button', { name: 'Sin ticket' }).click();
-  await m.getByLabel(/Importe total/).fill('14,80');
-  await m.getByLabel('Comercio').fill('Bar La Obra');
+  await m.getByRole('button', { name: t('Sin ticket') }).click();
+  await m.getByLabel(t(/Importe total/)).fill('14,80');
+  await m.getByLabel(t('Comercio')).fill('Bar La Obra');
   await shot(m, 'm-gasto-nuevo');
   await closeDialog(m);
-  await m.getByRole('button', { name: /Ferretería Levante/ }).click();
+  await m.getByRole('button', { name: t(/Ferretería Levante/) }).click();
   await shot(m, 'm-gasto-rechazado');
 });
 
@@ -266,35 +272,35 @@ await step('documentos y firma', async () => {
   await m.getByRole('link', { name: new RegExp(DOC_TITLE) }).click();
   await m.locator('[data-pages] canvas').first().waitFor();
   await shot(m, 'm-documento-por-firmar');
-  await m.getByRole('button', { name: 'Firmar documento' }).click();
+  await m.getByRole('button', { name: t('Firmar documento') }).click();
   await drawSignature(m);
   await shot(m, 'm-documento-firma');
-  await m.getByRole('button', { name: 'Firmar', exact: true }).click();
-  await m.getByText('Documento firmado').waitFor();
+  await m.getByRole('button', { name: t('Firmar'), exact: true }).click();
+  await m.getByText(t('Documento firmado')).waitFor();
   await m.waitForTimeout(2500);
   await shot(m, 'm-documento-firmado', { full: true });
 });
 
 await step('nómina', async () => {
   await m.goto('documents');
-  await m.getByRole('link', { name: /Nómina de octubre/ }).click();
+  await m.getByRole('link', { name: /Nómina de / }).first().click();
   await m.locator('[data-pages] canvas').first().waitFor();
   await shot(m, 'm-nomina');
 });
 
 await step('avisos', async () => {
   await m.goto('');
-  await m.getByRole('button', { name: /^Avisos/ }).click();
-  await m.getByText('Marcar todo como leído').waitFor();
+  await m.getByRole('button', { name: t(/^Avisos/) }).click();
+  await m.getByText(t('Marcar todo como leído')).waitFor();
   await shot(m, 'm-avisos');
 });
 
 await step('más y ajustes', async () => {
   await m.goto('more');
-  await m.getByRole('link', { name: 'Ajustes' }).waitFor();
+  await m.getByRole('link', { name: t('Ajustes') }).waitFor();
   await shot(m, 'm-mas');
   await m.goto('settings');
-  await m.getByRole('heading', { name: 'PIN del quiosco' }).waitFor();
+  await m.getByRole('heading', { name: t('PIN del quiosco') }).waitFor();
   await shot(m, 'm-ajustes');
   for (const [title, name] of [['Apariencia', 'm-ajustes-apariencia'], ['Notificaciones', 'm-ajustes-avisos'], ['PIN del quiosco', 'm-ajustes-pin'], ['Sesiones abiertas', 'm-ajustes-sesiones'], ['Privacidad y datos', 'm-ajustes-privacidad']]) {
     const part = section(m, title);
@@ -308,23 +314,25 @@ await luis.context.close();
 console.log('Quiosco en la tablet');
 await step('quiosco', async () => {
   const context = await browser.newContext(tabletOptions);
+  await context.addInitScript((lng) => localStorage.setItem('i18nextLng', lng), LANG);
   const k = await context.newPage();
   await k.goto('kiosk');
-  await k.getByRole('heading', { name: 'Emparejar esta tablet' }).waitFor();
-  await k.getByLabel('Código de emparejamiento').fill(kioskCode);
+  await k.getByRole('heading', { name: t('Emparejar esta tablet') }).waitFor();
+  await k.getByLabel(t('Código de emparejamiento')).fill(kioskCode);
   await shot(k, 'k-emparejar');
-  await k.getByRole('button', { name: 'Emparejar' }).click();
-  await k.getByRole('heading', { name: '¿Quién eres?' }).waitFor();
+  await k.getByRole('button', { name: t('Emparejar') }).click();
+  await k.getByRole('heading', { name: t('¿Quién eres?') }).waitFor();
   await shot(k, 'k-quien-eres');
-  await k.getByRole('button', { name: 'Ana Vidal Torres' }).click();
+  await k.getByRole('button', { name: t('Ana Vidal Torres') }).click();
   await k.keyboard.type('12');
   await shot(k, 'k-pin');
   await k.keyboard.type('34');
   await k.keyboard.press('Enter');
-  await k.getByRole('heading', { name: 'Hola, Ana Vidal Torres' }).waitFor();
+  await k.getByRole('heading', { name: t('Hola, Ana Vidal Torres') }).waitFor();
   await shot(k, 'k-fichar');
-  await k.getByRole('button', { name: 'Entrar' }).click();
-  await k.getByRole('heading', { name: 'Entrada registrada' }).waitFor();
+  // En el quiosco «Entrar» es fichar la entrada (en inglés, «Clock in», no «Sign in»).
+  await k.getByRole('button', { name: LANG === 'en' ? 'Clock in' : 'Entrar' }).click();
+  await k.getByRole('heading', { name: t('Entrada registrada') }).waitFor();
   await shot(k, 'k-entrada');
   await context.close();
 });
@@ -333,27 +341,27 @@ await step('quiosco', async () => {
 console.log('Administración en el escritorio');
 await step('inicio', async () => {
   await d.goto('');
-  await d.getByRole('heading', { name: 'Tu equipo ahora' }).waitFor();
+  await d.getByRole('heading', { name: t('Tu equipo ahora') }).waitFor();
   await shot(d, 'd-inicio');
 });
 
 await step('fichajes', async () => {
   await d.goto('timesheets');
-  await d.getByRole('button', { name: 'Día anterior' }).click();
-  await d.getByRole('button', { name: /Luis Peña Gómez/ }).waitFor();
+  await d.getByRole('button', { name: t('Día anterior') }).click();
+  await d.getByRole('button', { name: t(/Luis Peña Gómez/) }).waitFor();
   await shot(d, 'd-fichajes-equipo');
-  await d.getByRole('button', { name: /Luis Peña Gómez/ }).first().click();
+  await d.getByRole('button', { name: t(/Luis Peña Gómez/) }).first().click();
   await d.waitForTimeout(1500);
   await shot(d, 'd-fichajes-detalle');
   await d.goto('timesheets');
-  await d.getByRole('radio', { name: /Pendientes/ }).click();
-  await d.getByRole('button', { name: 'Aprobar' }).first().waitFor();
+  await d.getByRole('radio', { name: t(/Pendientes/) }).click();
+  await d.getByRole('button', { name: t('Aprobar') }).first().waitFor();
   await shot(d, 'd-fichajes-pendientes');
-  await d.getByRole('button', { name: 'Rechazar' }).first().click();
-  await d.getByText('Rechazar jornada').waitFor();
+  await d.getByRole('button', { name: t('Rechazar') }).first().click();
+  await d.getByText(t('Rechazar jornada')).waitFor();
   await shot(d, 'd-fichajes-rechazar');
   await d.goto('timesheets');
-  await d.getByRole('radio', { name: 'Horas' }).click();
+  await d.getByRole('radio', { name: t('Horas') }).click();
   await d.getByRole('table').waitFor();
   await shot(d, 'd-fichajes-horas');
 });
@@ -365,106 +373,106 @@ await step('cuadrante', async () => {
   const now = new Date();
   // Un día sin turno de la semana que se ve (de lunes a domingo): el sábado, o el propio domingo.
   const saturday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (now.getDay() === 0 ? 0 : 6 - now.getDay()));
-  await d.getByRole('button', { name: `Añadir turno a Ana Vidal Torres el día ${saturday.getDate()}` }).click({ force: true });
-  await d.getByLabel('Nota para el empleado').fill('Traer el arnés');
+  await d.getByRole('button', { name: t(`Añadir turno a Ana Vidal Torres el día ${saturday.getDate()}`) }).click({ force: true });
+  await d.getByLabel(t('Nota para el empleado')).fill('Traer el arnés');
   await shot(d, 'd-turno-nuevo');
   await closeDialog(d);
-  await d.getByRole('radio', { name: 'Mes' }).click();
+  await d.getByRole('radio', { name: t('Mes') }).click();
   await d.waitForTimeout(800);
   await shot(d, 'd-cuadrante-mes');
-  await d.getByRole('button', { name: 'Turnos rotativos' }).click();
-  await d.getByRole('button', { name: 'Aplicar' }).waitFor();
+  await d.getByRole('button', { name: t('Turnos rotativos') }).click();
+  await d.getByRole('button', { name: t('Aplicar') }).waitFor();
   await shot(d, 'd-rotativos');
-  await d.getByRole('button', { name: 'Aplicar' }).click();
-  await d.getByText('Desfase entre personas (días)').waitFor();
+  await d.getByRole('button', { name: t('Aplicar') }).click();
+  await d.getByText(t('Desfase entre personas (días)')).waitFor();
   await shot(d, 'd-rotativos-aplicar');
 });
 
 await step('ausencias', async () => {
   await d.goto('absences');
-  await d.getByRole('button', { name: 'Aprobar' }).first().waitFor();
+  await d.getByRole('button', { name: t('Aprobar') }).first().waitFor();
   await shot(d, 'd-ausencias-aprobar');
-  await d.getByRole('radio', { name: 'Calendario' }).click();
+  await d.getByRole('radio', { name: t('Calendario') }).click();
   await d.getByRole('table').waitFor();
   await shot(d, 'd-ausencias-calendario');
 });
 
 await step('alertas', async () => {
   await d.goto('alerts');
-  await d.getByRole('button', { name: 'Resolver' }).first().waitFor();
+  await d.getByRole('button', { name: t('Resolver') }).first().waitFor();
   await shot(d, 'd-alertas');
 });
 
 await step('gastos', async () => {
   await d.goto('expenses');
-  await d.getByRole('radio', { name: /Por aprobar/ }).click();
+  await d.getByRole('radio', { name: t(/Por aprobar/) }).click();
   await d.locator('main li button').first().waitFor();
   await shot(d, 'd-gastos-aprobar');
   await d.locator('main li button').first().click();
   await d.waitForTimeout(1200);
   await shot(d, 'd-gasto-detalle');
   await closeDialog(d);
-  await d.getByRole('radio', { name: 'Liquidación' }).click();
-  await d.getByRole('button', { name: 'Marcar como pagado' }).first().waitFor();
+  await d.getByRole('radio', { name: t('Liquidación') }).click();
+  await d.getByRole('button', { name: t('Marcar como pagado') }).first().waitFor();
   await shot(d, 'd-gastos-liquidacion');
-  await d.getByRole('button', { name: 'Marcar como pagado' }).first().click();
-  await d.getByText('Confirmar pago').waitFor();
+  await d.getByRole('button', { name: t('Marcar como pagado') }).first().click();
+  await d.getByText(t('Confirmar pago')).waitFor();
   await shot(d, 'd-gastos-pago');
   await closeDialog(d);
-  await d.getByRole('button', { name: 'Categorías' }).click();
-  await d.getByText('Categorías propias').waitFor();
+  await d.getByRole('button', { name: t('Categorías') }).click();
+  await d.getByText(t('Categorías propias')).waitFor();
   await shot(d, 'd-gastos-categorias');
 });
 
 await step('documentos', async () => {
   await d.goto('documents');
-  await d.getByRole('radio', { name: 'Enviados' }).click();
+  await d.getByRole('radio', { name: t('Enviados') }).click();
   await d.getByText(new RegExp(DOC_TITLE)).first().waitFor();
   await shot(d, 'd-documentos-enviados');
   await d.getByRole('button', { name: new RegExp(DOC_TITLE) }).first().click();
   await d.waitForTimeout(1200);
   await shot(d, 'd-documento-seguimiento');
   await d.goto('documents');
-  await d.getByRole('button', { name: 'Registro mensual' }).click();
-  await d.getByText('Enviar el registro de jornada').waitFor();
+  await d.getByRole('button', { name: t('Registro mensual') }).click();
+  await d.getByText(t('Enviar el registro de jornada')).waitFor();
   await shot(d, 'd-registro-mensual');
 });
 
 await step('equipo', async () => {
   await d.goto('team');
-  await d.getByRole('heading', { name: 'Departamentos' }).waitFor();
+  await d.getByRole('heading', { name: t('Departamentos') }).waitFor();
   await shot(d, 'd-equipo', { full: true });
-  await d.getByRole('button', { name: 'Invitar' }).click();
-  await d.getByLabel('Correo electrónico').fill('nueva.persona@ejemplo.es');
+  await d.getByRole('button', { name: t('Invitar') }).click();
+  await d.getByLabel(t('Correo electrónico')).fill('nueva.persona@ejemplo.es');
   await shot(d, 'd-invitar');
   await closeDialog(d);
-  await d.getByRole('button', { name: 'Importar plantilla' }).click();
-  await d.getByRole('button', { name: 'Descargar la plantilla' }).waitFor();
+  await d.getByRole('button', { name: t('Importar plantilla') }).click();
+  await d.getByRole('button', { name: t('Descargar la plantilla') }).waitFor();
   await shot(d, 'd-importar');
   await closeDialog(d);
-  await d.getByRole('button', { name: /Luis Peña Gómez/ }).click();
-  await d.getByText('Gestionar miembro').waitFor();
+  await d.getByRole('button', { name: t(/Luis Peña Gómez/) }).click();
+  await d.getByText(t('Gestionar miembro')).waitFor();
   await shot(d, 'd-miembro');
   await closeDialog(d);
-  await d.getByRole('button', { name: 'Responsables' }).first().click();
-  await d.getByText(/Responsables de/).waitFor();
+  await d.getByRole('button', { name: t('Responsables') }).first().click();
+  await d.getByText(t(/Responsables de/)).waitFor();
   await shot(d, 'd-departamento-responsables');
 });
 
 await step('ubicaciones', async () => {
   await d.goto('locations');
-  await d.getByRole('link', { name: /Obra Av. del Puerto/ }).waitFor();
+  await d.getByRole('link', { name: t(/Obra Av. del Puerto/) }).waitFor();
   await d.waitForTimeout(2500);
   await shot(d, 'd-ubicaciones');
-  await d.getByRole('link', { name: /Obra Av. del Puerto/ }).click();
-  await d.getByRole('heading', { name: 'Cartel con código QR' }).waitFor();
+  await d.getByRole('link', { name: t(/Obra Av. del Puerto/) }).click();
+  await d.getByRole('heading', { name: t('Cartel con código QR') }).waitFor();
   await d.waitForTimeout(2500);
   await shot(d, 'd-ubicacion', { full: true });
 });
 
 await step('empresa', async () => {
   await d.goto('company');
-  await d.getByRole('heading', { name: 'Quioscos de fichaje' }).waitFor();
+  await d.getByRole('heading', { name: t('Quioscos de fichaje') }).waitFor();
   console.log('    apartados: ' + (await d.locator('main h2').allTextContents()).join(' | '));
   for (const [title, name] of [
     ['Marca de la empresa', 'd-empresa-marca'],
@@ -488,10 +496,10 @@ await step('empresa', async () => {
 
 await step('informes y coste por obra', async () => {
   await d.goto('reports');
-  await d.getByRole('heading', { name: 'Exportación para la gestoría' }).waitFor();
+  await d.getByRole('heading', { name: t('Exportación para la gestoría') }).waitFor();
   await shot(d, 'd-informes', { full: true });
   await d.goto('sites');
-  await d.getByRole('heading', { name: 'Desglose por ubicación' }).waitFor();
+  await d.getByRole('heading', { name: t('Desglose por ubicación') }).waitFor();
   await shot(d, 'd-coste-obra', { full: true });
 });
 await elena.context.close();
@@ -502,14 +510,14 @@ const javier = await enter(/Javier Ortega Ruiz/, phone);
 await javier.login();
 await step('responsable en el móvil', async () => {
   const j = javier.page;
-  await j.getByRole('heading', { name: 'Tu equipo ahora' }).waitFor();
+  await j.getByRole('heading', { name: t('Tu equipo ahora') }).waitFor();
   await shot(j, 'm-responsable-inicio');
   await j.goto('more');
-  await j.getByRole('link', { name: 'Equipo' }).waitFor();
+  await j.getByRole('link', { name: t('Equipo') }).waitFor();
   await shot(j, 'm-responsable-mas');
   await j.goto('timesheets');
-  await j.getByRole('radio', { name: /Pendientes/ }).click();
-  await j.getByRole('button', { name: 'Aprobar' }).first().waitFor();
+  await j.getByRole('radio', { name: t(/Pendientes/) }).click();
+  await j.getByRole('button', { name: t('Aprobar') }).first().waitFor();
   await shot(j, 'm-responsable-pendientes');
 });
 await javier.context.close();

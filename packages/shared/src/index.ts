@@ -59,6 +59,13 @@ export const NotificationType = values(
   'ABSENCE_REVIEWED',
   'ALERT',
   'DOCUMENT_REMINDER',
+  'CREDENTIAL_EXPIRING',
+  'SHIFT_SWAP_REQUESTED',
+  'SHIFT_SWAP_PENDING',
+  'SHIFT_SWAP_RESULT',
+  'WHISTLEBLOWING_RECEIVED',
+  'WHISTLEBLOWING_MESSAGE',
+  'WHISTLEBLOWING_DEADLINE',
 );
 export type NotificationType = keyof typeof NotificationType;
 
@@ -83,6 +90,11 @@ export interface OrganizationSettings {
   nightStart: string;
   nightEnd: string;
   requirePhotoOnClock: boolean;
+  /** Exigir doble factor a administración y responsables. */
+  requireMfaForManagers: boolean;
+  /** Canal de denuncias (Ley 2/2023) activo y texto propio sobre otros canales. Se cambian en /whistleblowing/settings. */
+  whistleblowingEnabled: boolean;
+  whistleblowingInfo: string;
   allowEmployeeManualEntries: boolean;
   defaultGeofenceRadiusMeters: number;
   currency: string;
@@ -164,6 +176,9 @@ export const DEFAULT_ORGANIZATION_SETTINGS: OrganizationSettings = {
   nightStart: '22:00',
   nightEnd: '06:00',
   requirePhotoOnClock: false,
+  requireMfaForManagers: false,
+  whistleblowingEnabled: false,
+  whistleblowingInfo: '',
   allowEmployeeManualEntries: true,
   defaultGeofenceRadiusMeters: 200,
   currency: 'EUR',
@@ -283,6 +298,13 @@ export const EMAIL_GROUP: Record<NotificationType, Exclude<keyof EmailPrefs, 'di
   DOCUMENT_RECEIVED: 'documents',
   DOCUMENT_SIGNED: 'documents',
   DOCUMENT_REMINDER: 'documents',
+  CREDENTIAL_EXPIRING: 'documents',
+  SHIFT_SWAP_REQUESTED: 'pending',
+  SHIFT_SWAP_PENDING: 'pending',
+  SHIFT_SWAP_RESULT: 'requests',
+  WHISTLEBLOWING_RECEIVED: 'pending',
+  WHISTLEBLOWING_MESSAGE: 'pending',
+  WHISTLEBLOWING_DEADLINE: 'pending',
   INVITATION: null,
   ABSENCE_PENDING: 'pending',
   ABSENCE_REVIEWED: 'requests',

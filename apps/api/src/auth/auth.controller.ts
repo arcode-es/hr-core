@@ -8,6 +8,8 @@ import {
   forgotPasswordSchema,
   LoginInput,
   loginSchema,
+  MfaVerifyInput,
+  mfaVerifySchema,
   RegisterInput,
   registerSchema,
   ResetPasswordInput,
@@ -16,7 +18,7 @@ import {
 } from '@hr/shared';
 import type { z } from 'zod';
 import type { Request, Response } from 'express';
-import { Meta, Public, RequestMeta } from '../common/context';
+import { AllowWithoutMfa, Meta, Public, RequestMeta } from '../common/context';
 import { ZodPipe } from '../common/zod.pipe';
 import type { Env } from '../config/env';
 import { Deployment } from '../deployment/deployment';
@@ -31,6 +33,7 @@ const authLimit = (): number => Number(process.env.AUTH_RATE_LIMIT_PER_MINUTE ??
  * el de acceso se devuelve en el cuerpo y el cliente lo guarda en memoria.
  */
 @Public()
+@AllowWithoutMfa()
 @Controller('auth')
 export class AuthController {
   private readonly secure: boolean;
@@ -64,7 +67,21 @@ export class AuthController {
     @Meta() meta: RequestMeta,
     @Res({ passthrough: true }) res: Response,
   ): Promise<AuthResponse> {
-    return this.respond(res, await this.auth.login(dto, meta));
+    const result = await this.auth.login(dto, meta);
+    // Falta el código del doble factor: sin sesión ni cookie todavía.
+    if ('mfaRequired' in result) return result;
+    return this.respond(res, result);
+  }
+
+  @Post('mfa/verify')
+  @HttpCode(200)
+  @Throttle({ default: { limit: authLimit, ttl: 60_000 } })
+  async verifyMfa(
+    @Body(new ZodPipe(mfaVerifySchema)) dto: MfaVerifyInput,
+    @Meta() meta: RequestMeta,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<AuthResponse> {
+    return this.respond(res, await this.auth.verifyMfa(dto, meta));
   }
 
   @Post('refresh')
@@ -123,6 +140,6 @@ export class AuthController {
       path: this.cookiePath,
       expires: t.refreshExpiresAt,
     });
-    return { accessToken: t.accessToken, expiresIn: t.expiresIn };
+    return { accessToken: t.accessToken, expiresIn: t.expiresIn, ...(t.mfaSetupRequired ? { mfaSetupRequired: true } : {}) };
   }
 }

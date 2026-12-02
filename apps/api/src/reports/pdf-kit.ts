@@ -36,18 +36,19 @@ export class PdfReport {
     readonly bold: PDFFont,
     private readonly size: [number, number],
     private readonly footerText: string,
+    private readonly imageMissing: string,
   ) {
     this.addPage();
   }
 
-  static async create(opts: { landscape?: boolean; footer: string; title: string }): Promise<PdfReport> {
+  static async create(opts: { landscape?: boolean; footer: string; title: string; imageMissing?: string }): Promise<PdfReport> {
     const pdf = await PDFDocument.create();
     pdf.setTitle(winAnsi(opts.title));
     pdf.setProducer('HR-Core');
     pdf.setCreationDate(new Date());
     const font = await pdf.embedFont(StandardFonts.Helvetica);
     const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
-    return new PdfReport(pdf, font, bold, opts.landscape ? [841.89, 595.28] : [595.28, 841.89], winAnsi(opts.footer));
+    return new PdfReport(pdf, font, bold, opts.landscape ? [841.89, 595.28] : [595.28, 841.89], winAnsi(opts.footer), winAnsi(opts.imageMissing ?? 'Imagen no incrustable'));
   }
 
   get width(): number {
@@ -242,7 +243,7 @@ export class PdfReport {
             height: img.height * scale,
           });
         } else {
-          this.page.drawText(winAnsi('Imagen no incrustable'), { x: x + 10, y: top - cellHeight / 2, size: 8, font: this.font, color: MUTED });
+          this.page.drawText(this.imageMissing, { x: x + 10, y: top - cellHeight / 2, size: 8, font: this.font, color: MUTED });
         }
         this.wrap(item.caption, this.font, 7.5, cellW)
           .slice(0, 2)

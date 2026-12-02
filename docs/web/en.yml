@@ -1,0 +1,22 @@
+INHERIT: base.yml
+site_name: HR-Core · Documentation
+site_description: Install, customize and manage HR-Core, open-source time tracking.
+site_url: https://arcode-es.github.io/hr-core/en/
+docs_dir: ../en
+site_dir: ../../sitio/en
+edit_uri: edit/main/docs/en/
+theme: { language: en }
+plugins:
+  - search: { lang: en }
+nav:
+  - Home: README.md
+  - Quick start: quick-start.md
+  - Install on a VPS: vps.md
+  - Domain and HTTPS: domain.md
+  - Private network with Tailscale: tailscale.md
+  - Customize: customize.md
+  - Manage: manage.md
+  - Advanced options: advanced.md
+  - Troubleshooting: troubleshooting.md
+  - Build on HR-Core: build-on.md
+  - Development and architecture: development.md

@@ -59,6 +59,19 @@ docker compose exec api node dist/cli.js reset-link --email admin@yourcompany.co
 
 It prints a link to choose a new password (valid for 24 hours) and clears the lockout from failed attempts.
 
+### I lost my two-factor phone and the recovery codes
+
+If the person works in only one company, an administrator removes two-factor from **Team**. If nobody can do that
+(they are the only administrator, they work in several companies or they run the server), from the server:
+
+```bash
+docker compose exec api node dist/cli.js mfa-reset --email admin@yourcompany.com
+```
+
+It removes two-factor and the failed-attempt lockout; they can set it up again after signing in.
+
+**Do not change `JWT_ACCESS_SECRET` lightly.** If `MFA_ENCRYPTION_KEY` is not set, it also signs each person's calendar address, which would stop working. Two-factor keys are stored encrypted with `MFA_ENCRYPTION_KEY` or, if you do not set it, with `JWT_ACCESS_SECRET`. If you change that secret, codes from the app stop working (recovery codes still do). Set `MFA_ENCRYPTION_KEY` (`openssl rand -base64 48`) so you can rotate the session secrets.
+
 ### Where do I ask for help?
 
 In the project's [Discussions](https://github.com/arcode-es/hr-core/discussions). For bugs, open an issue with the

@@ -171,6 +171,11 @@ export type UpdateMemberInput = z.infer<typeof updateMemberSchema>;
 
 export type Role = z.infer<typeof role>;
 
+/** Calendario iCal de la cuenta: la URL privada para suscribirse, o null si está desactivado. */
+export interface CalendarFeedDto {
+  url: string | null;
+}
+
 export interface UserProfile {
   id: string;
   email: string;
@@ -182,6 +187,8 @@ export interface UserProfile {
   isSuperadmin: boolean;
   /** Ha confirmado su correo (o entró con una invitación). */
   emailVerified: boolean;
+  /** Tiene el doble factor (TOTP) activo. */
+  mfaEnabled: boolean;
 }
 
 export type WorkspaceSummary =
@@ -195,6 +202,10 @@ export type WorkspaceSummary =
       geoNoticeAccepted?: boolean;
       /** Marca del cliente (solo en GET /me): nombre comercial, color y si tiene logotipo. */
       branding?: Branding;
+      /** Esta empresa le exige el doble factor y aún no lo tiene (solo en GET /me). */
+      mfaRequired?: boolean;
+      /** Canal de denuncias: si existe (para enlazarlo) y si esta persona lo gestiona (solo en GET /me). */
+      whistleblowing?: { channel: boolean; manager: boolean };
     };
 
 export interface Branding {
@@ -208,10 +219,35 @@ export interface MeResponse {
   workspaces: WorkspaceSummary[];
 }
 
-export interface AuthResponse {
+export interface SessionResponse {
   accessToken: string;
   /** Segundos hasta que caduca el token de acceso. */
   expiresIn: number;
+  /** Alguna empresa le exige el doble factor y aún no lo tiene: hay que configurarlo antes de seguir. */
+  mfaSetupRequired?: boolean;
+}
+
+/** Contraseña correcta, pero falta el código del doble factor: se canjea el desafío en /auth/mfa/verify. */
+export interface MfaChallengeResponse {
+  mfaRequired: true;
+  challenge: string;
+}
+
+export type AuthResponse = SessionResponse | MfaChallengeResponse;
+
+export const mfaCodeSchema = z.object({ code: z.string().trim().min(6).max(20) });
+export type MfaCodeInput = z.infer<typeof mfaCodeSchema>;
+export const mfaVerifySchema = mfaCodeSchema.extend({ challenge: z.string().min(20) });
+export type MfaVerifyInput = z.infer<typeof mfaVerifySchema>;
+
+export interface MfaSetupDto {
+  secret: string;
+  uri: string;
+  qrSvg: string;
+}
+
+export interface MfaEnabledDto {
+  recoveryCodes: string[];
 }
 
 export interface MemberDto {
@@ -283,6 +319,13 @@ export const ErrorCode = {
   WORKDAY_OPEN: 'WORKDAY_OPEN',
   EXPENSE_LOCKED: 'EXPENSE_LOCKED',
   INVALID_DOCUMENT: 'INVALID_DOCUMENT',
+  CREDENTIAL_ALREADY_RENEWED: 'CREDENTIAL_ALREADY_RENEWED',
+  SWAP_PENDING: 'SWAP_PENDING',
+  WHISTLEBLOWING_NO_MANAGER: 'WHISTLEBLOWING_NO_MANAGER',
+  WHISTLEBLOWING_ALREADY_EXTENDED: 'WHISTLEBLOWING_ALREADY_EXTENDED',
+  WHISTLEBLOWING_CLOSED: 'WHISTLEBLOWING_CLOSED',
+  SWAP_NO_LONGER_VALID: 'SWAP_NO_LONGER_VALID',
+  SWAP_WRONG_STATE: 'SWAP_WRONG_STATE',
   DNI_REQUIRED: 'DNI_REQUIRED',
   ALREADY_SIGNED: 'ALREADY_SIGNED',
   OFFLINE_EVENT_REJECTED: 'OFFLINE_EVENT_REJECTED',
@@ -294,6 +337,12 @@ export const ErrorCode = {
   EMAIL_NOT_VERIFIED: 'EMAIL_NOT_VERIFIED',
   VERIFY_INVALID: 'VERIFY_INVALID',
   ACCOUNT_LOCKED: 'ACCOUNT_LOCKED',
+  MFA_REQUIRED: 'MFA_REQUIRED',
+  MFA_INVALID: 'MFA_INVALID',
+  MFA_SETUP_REQUIRED: 'MFA_SETUP_REQUIRED',
+  MFA_ALREADY_ENABLED: 'MFA_ALREADY_ENABLED',
+  MFA_NOT_ENABLED: 'MFA_NOT_ENABLED',
+  MFA_RESET_ELSEWHERE: 'MFA_RESET_ELSEWHERE',
   ACCOUNT_DELETE_DISABLED: 'ACCOUNT_DELETE_DISABLED',
   HOLIDAYS_UNAVAILABLE: 'HOLIDAYS_UNAVAILABLE',
   ABSENCE_LOCKED: 'ABSENCE_LOCKED',
@@ -898,6 +947,8 @@ export const reportQuerySchema = z.object({
   /** Solo quien supervisa: informe de otra persona del equipo. */
   userId: z.string().uuid().optional(),
   format: z.enum(['pdf', 'xlsx', 'csv']).default('pdf'),
+  /** Idioma del informe; si no se indica, el de la cuenta de quien lo pide. */
+  lang: z.enum(['es', 'en']).optional(),
 });
 export type ReportQuery = z.infer<typeof reportQuerySchema>;
 
@@ -905,6 +956,7 @@ export type ReportQuery = z.infer<typeof reportQuerySchema>;
 export const teamReportQuerySchema = z.object({
   month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
   format: z.enum(['pdf', 'xlsx']).default('xlsx'),
+  lang: z.enum(['es', 'en']).optional(),
 });
 export type TeamReportQuery = z.infer<typeof teamReportQuerySchema>;
 
@@ -924,6 +976,13 @@ export const NOTIFICATION_TYPES = [
   'ABSENCE_REVIEWED',
   'ALERT',
   'DOCUMENT_REMINDER',
+  'CREDENTIAL_EXPIRING',
+  'SHIFT_SWAP_REQUESTED',
+  'SHIFT_SWAP_PENDING',
+  'SHIFT_SWAP_RESULT',
+  'WHISTLEBLOWING_RECEIVED',
+  'WHISTLEBLOWING_MESSAGE',
+  'WHISTLEBLOWING_DEADLINE',
 ] as const;
 export type NotificationTypeId = (typeof NOTIFICATION_TYPES)[number];
 
@@ -949,6 +1008,11 @@ export interface NotificationPayload {
   absenceType?: AbsenceTypeId;
   from?: string;
   to?: string;
+  /** Caducidad de un certificado: aviso a 30 días, a 7 días o ya caducado (la fecha va en dueDate). */
+  stage?: '30' | '7' | 'expired' | '14';
+  /** Cambio de turno: el otro participante y cómo acabó. */
+  peer?: string;
+  swapOutcome?: 'declined' | 'approved' | 'rejected';
 }
 
 export interface NotificationDto {
@@ -1022,6 +1086,7 @@ export const organizationSettingsSchema = z.object({
   // Opcionales: un cliente que no los envíe conserva lo guardado.
   region: z.string().regex(/^(ES-[A-Z]{2})?$/).optional(),
   requirePhotoOnClock: z.boolean().optional(),
+  requireMfaForManagers: z.boolean().optional(),
   lateToleranceMinutes: z.number().int().min(0).max(120).optional(),
   alertsEnabled: z.boolean().optional(),
   missedClockInMinutes: z.number().int().min(5).max(240).optional(),
@@ -1300,10 +1365,12 @@ export type KioskClockInput = z.infer<typeof kioskClockSchema>;
 export const payrollExportQuerySchema = z.object({
   month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
   format: z.enum(['xlsx', 'csv']).default('xlsx'),
+  lang: z.enum(['es', 'en']).optional(),
 });
 export type PayrollExportQuery = z.infer<typeof payrollExportQuerySchema>;
 
-export const siteCostQuerySchema = z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/) });
+export const siteCostQuerySchema = z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/), lang: z.enum(['es', 'en']).optional() });
+export type SiteCostQuery = z.infer<typeof siteCostQuerySchema>;
 
 /** Horas, coste estimado y gastos de una ubicación en un mes (o lo que no tiene ubicación). */
 export interface SiteCostRow {
@@ -1366,4 +1433,236 @@ export interface ApplyPatternResult {
   created: number;
   /** Días que no se han creado: festivo, ausencia aprobada o ya había turno. */
   skipped: { holiday: number; absence: number; overlap: number };
+}
+
+// ── Formación y certificados ─────────────────────────────────────────────
+
+export const CREDENTIAL_KINDS = ['MEDICAL_CHECK', 'SAFETY_TRAINING', 'MACHINERY_LICENSE', 'DRIVING_LICENSE', 'OTHER'] as const;
+export type CredentialKindId = (typeof CREDENTIAL_KINDS)[number];
+
+/** Caducado, caduca en 30 días o menos, al día, o sin caducidad. */
+export type CredentialStatus = 'EXPIRED' | 'EXPIRING' | 'VALID' | 'NO_EXPIRY';
+/** Días antes de caducar en que un certificado pasa a «caduca pronto». */
+export const CREDENTIAL_SOON_DAYS = 30;
+
+const credentialDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const credentialFields = {
+  kind: z.enum(CREDENTIAL_KINDS),
+  name: z.string().trim().min(2).max(120),
+  issuedOn: credentialDate.nullable().optional(),
+  /** Sin fecha: no caduca. */
+  expiresOn: credentialDate.nullable().optional(),
+  notes: z.string().trim().max(500).nullable().optional(),
+};
+const datesInOrder = (v: { issuedOn?: string | null; expiresOn?: string | null }): boolean => !v.issuedOn || !v.expiresOn || v.issuedOn <= v.expiresOn;
+
+export const createCredentialSchema = z
+  .object({
+    userId: z.string().uuid(),
+    ...credentialFields,
+    /** Renovar: el certificado al que sustituye (deja de contar y de avisar). */
+    replaces: z.string().uuid().optional(),
+  })
+  .refine(datesInOrder, { path: ['expiresOn'], message: 'La caducidad no puede ser anterior a la expedición' });
+export type CreateCredentialInput = z.infer<typeof createCredentialSchema>;
+
+export const updateCredentialSchema = z
+  .object({ kind: credentialFields.kind.optional(), name: credentialFields.name.optional(), issuedOn: credentialFields.issuedOn, expiresOn: credentialFields.expiresOn, notes: credentialFields.notes })
+  .refine(datesInOrder, { path: ['expiresOn'], message: 'La caducidad no puede ser anterior a la expedición' });
+export type UpdateCredentialInput = z.infer<typeof updateCredentialSchema>;
+
+export const credentialQuerySchema = z.object({
+  userId: z.string().uuid().optional(),
+  /** true: también los sustituidos por una renovación. */
+  history: z.enum(['true', 'false']).optional(),
+});
+
+export interface CredentialDto {
+  id: string;
+  person: PersonRef;
+  kind: CredentialKindId;
+  name: string;
+  issuedOn: string | null;
+  expiresOn: string | null;
+  notes: string | null;
+  hasFile: boolean;
+  fileName: string | null;
+  status: CredentialStatus;
+  /** Días hasta la caducidad (negativo si ya caducó); null si no caduca. */
+  daysLeft: number | null;
+  replacedById: string | null;
+  createdAt: string;
+}
+
+// ── Cambio de turnos y disponibilidad ────────────────────────────────────
+
+export type ShiftSwapStatus = 'PENDING_PEER' | 'PENDING_APPROVAL' | 'APPROVED' | 'DECLINED' | 'REJECTED' | 'CANCELLED' | 'VOIDED';
+
+/** Proponer a un compañero ceder un turno propio (sin peerShiftId) o intercambiarlo por uno suyo. */
+export const createSwapSchema = z.object({
+  shiftId: z.string().uuid(),
+  peerId: z.string().uuid(),
+  peerShiftId: z.string().uuid().optional(),
+  note: z.string().trim().max(300).optional(),
+});
+export type CreateSwapInput = z.infer<typeof createSwapSchema>;
+
+export const reviewSwapSchema = z.object({
+  decision: z.enum(['APPROVE', 'REJECT']),
+  reason: z.string().trim().max(300).optional(),
+});
+export type ReviewSwapInput = z.infer<typeof reviewSwapSchema>;
+
+export interface ShiftSwapDto {
+  id: string;
+  status: ShiftSwapStatus;
+  requester: PersonRef;
+  peer: PersonRef;
+  shift: ShiftDto;
+  /** null = cesión: el compañero se queda el turno sin dar otro a cambio. */
+  peerShift: ShiftDto | null;
+  note: string | null;
+  reviewer: PersonRef | null;
+  reason: string | null;
+  createdAt: string;
+}
+
+export interface ShiftSwapList {
+  /** Los que he propuesto o me han propuesto. */
+  mine: ShiftSwapDto[];
+  /** Los que esperan mi aprobación (solo quien supervisa). */
+  toApprove: ShiftSwapDto[];
+}
+
+/** Un compañero al que proponer el cambio: si está libre a esa hora y sus turnos cercanos. */
+export interface SwapCandidate {
+  person: PersonRef;
+  free: boolean;
+  shifts: ShiftDto[];
+}
+
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+/** No disponible un día entero (sin horas) o unas horas de ese día (hora local). */
+export const unavailabilitySchema = z
+  .object({
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    startTime: hhmm.optional(),
+    endTime: hhmm.optional(),
+    note: z.string().trim().max(200).optional(),
+  })
+  .refine((v) => (v.startTime === undefined) === (v.endTime === undefined), { path: ['endTime'], message: 'Indica las dos horas o ninguna' })
+  .refine((v) => !v.startTime || !v.endTime || v.startTime < v.endTime, { path: ['endTime'], message: 'La hora final debe ser posterior' });
+export type UnavailabilityInput = z.infer<typeof unavailabilitySchema>;
+
+export const unavailabilityQuerySchema = z.object({
+  from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+});
+
+export interface UnavailabilityDto {
+  id: string;
+  person: PersonRef;
+  date: string;
+  /** null = todo el día. */
+  startTime: string | null;
+  endTime: string | null;
+  note: string | null;
+}
+
+// ── Canal de denuncias (Ley 2/2023) ──────────────────────────────────────
+
+export const WHISTLEBLOWING_CATEGORIES = ['HARASSMENT', 'FRAUD', 'SAFETY', 'DISCRIMINATION', 'DATA_PROTECTION', 'ENVIRONMENT', 'OTHER'] as const;
+export type WhistleblowingCategory = (typeof WHISTLEBLOWING_CATEGORIES)[number];
+export type WhistleblowingStatus = 'RECEIVED' | 'ACKNOWLEDGED' | 'IN_PROGRESS' | 'CLOSED';
+export const WHISTLEBLOWING_OUTCOMES = ['FOUNDED', 'UNFOUNDED', 'DISMISSED', 'FORWARDED'] as const;
+export type WhistleblowingOutcome = (typeof WHISTLEBLOWING_OUTCOMES)[number];
+
+export const whistleblowingReportSchema = z
+  .object({
+    category: z.enum(WHISTLEBLOWING_CATEGORIES),
+    description: z.string().trim().min(20).max(10_000),
+    anonymous: z.boolean(),
+    name: z.string().trim().max(120).optional(),
+    contact: z.string().trim().max(200).optional(),
+  })
+  .refine((v) => v.anonymous || !!v.name, { path: ['name'], message: 'Indica tu nombre o marca que es anónima' });
+export type WhistleblowingReportInput = z.infer<typeof whistleblowingReportSchema>;
+
+/** El código de seguimiento, escrito como sea (minúsculas, espacios o guiones). */
+export const whistleblowingCodeSchema = z.object({ code: z.string().trim().min(10).max(40) });
+export const whistleblowingMessageSchema = z.object({ text: z.string().trim().min(1).max(5000) });
+export const whistleblowingInformantMessageSchema = whistleblowingCodeSchema.extend({ text: z.string().trim().min(1).max(5000) });
+export const whistleblowingStatusSchema = z
+  .object({ status: z.enum(['IN_PROGRESS', 'CLOSED']), outcome: z.enum(WHISTLEBLOWING_OUTCOMES).optional(), note: z.string().trim().max(5000).optional() })
+  .refine((v) => v.status !== 'CLOSED' || !!v.outcome, { path: ['outcome'], message: 'Indica el resultado' });
+export const whistleblowingExtendSchema = z.object({ reason: z.string().trim().min(10).max(1000) });
+export const whistleblowingSettingsSchema = z.object({
+  enabled: z.boolean(),
+  /** Personas responsables del canal (ids de usuario). */
+  managerIds: z.array(z.string().uuid()).max(10),
+  info: z.string().trim().max(2000).optional(),
+});
+export type WhistleblowingSettingsInput = z.infer<typeof whistleblowingSettingsSchema>;
+
+export interface WhistleblowingSettingsDto {
+  enabled: boolean;
+  managers: PersonRef[];
+  info: string;
+}
+
+export interface WhistleblowingChannelDto {
+  organization: string;
+  info: string;
+  categories: WhistleblowingCategory[];
+}
+
+export interface WhistleblowingMessageDto {
+  author: 'INFORMANT' | 'MANAGER';
+  text: string;
+  createdAt: string;
+}
+
+/** Lo que ve la persona informante con su código. */
+export interface WhistleblowingLookupDto {
+  reference: string;
+  status: WhistleblowingStatus;
+  outcome: WhistleblowingOutcome | null;
+  receivedAt: string;
+  acknowledgeBy: string;
+  respondBy: string;
+  closedAt: string | null;
+  purged: boolean;
+  messages: WhistleblowingMessageDto[];
+}
+
+export interface WhistleblowingReportSummary {
+  id: string;
+  reference: string;
+  category: WhistleblowingCategory;
+  anonymous: boolean;
+  status: WhistleblowingStatus;
+  outcome: WhistleblowingOutcome | null;
+  receivedAt: string;
+  acknowledgeBy: string;
+  respondBy: string;
+  extended: boolean;
+  closedAt: string | null;
+  purged: boolean;
+  /** Mensajes de la persona informante que aún no ha respondido nadie. */
+  awaitingReply: boolean;
+}
+
+export interface WhistleblowingReportDetail extends WhistleblowingReportSummary {
+  description: string | null;
+  reporter: { name: string; contact: string | null } | null;
+  messages: WhistleblowingMessageDto[];
+}
+
+export interface WhistleblowingEventDto {
+  id: string;
+  kind: string;
+  reportRef: string | null;
+  actor: string | null;
+  detail: Record<string, unknown>;
+  createdAt: string;
 }

@@ -14,7 +14,7 @@ test('gastos: ticket con propuesta del OCR, kilometraje, categoría propia, apro
   await expect(d.getByRole('button', { name: 'Retirar EPIs' })).toBeVisible();
   await d.getByRole('button', { name: 'Cerrar' }).click();
 
-  // Ticket con foto; la propuesta del OCR se simula (el proveedor por defecto no propone nada).
+  // Ticket con foto; la propuesta del OCR se simula para no depender de que Tesseract lea esta imagen.
   const today = new Date().toISOString().slice(0, 10);
   await m.route('**/expenses/ocr', (r) => r.fulfill({ json: { provider: 'e2e', amount: 23.9, taxAmount: 2.17, date: today, merchantName: 'Bar Pepe', merchantTaxId: null } }));
   await m.goto('/expenses');
@@ -35,7 +35,7 @@ test('gastos: ticket con propuesta del OCR, kilometraje, categoría propia, apro
   await m.getByRole('button', { name: 'Guardar gasto' }).click();
   await expect(m.getByText('Gasto enviado para aprobar').last()).toBeVisible();
 
-  // Categoría propia, pagado con tarjeta de empresa; sin OCR real no hay propuesta.
+  // Categoría propia, pagado con tarjeta de empresa; la foto no es un ticket, así que no hay propuesta.
   await m.locator('input[type=file]').first().setInputFiles(photo);
   await m.getByRole('button', { name: 'EPIs' }).click();
   await expect(m.getByText('Hemos rellenado algunos datos')).toHaveCount(0);

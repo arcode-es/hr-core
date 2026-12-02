@@ -30,7 +30,7 @@ describe('Modo cliente', () => {
     await http.post('/api/v1/auth/reset-password').send({ token, newPassword: 'clave-de-marta-1' }).expect(204);
     adminToken = (await http.post('/api/v1/auth/login').send({ email: adminEmail, password: 'clave-de-marta-1' }).expect(200)).body.accessToken;
     const me = await http.get('/api/v1/me').set(bearer(adminToken)).expect(200);
-    expect(me.body.workspaces).toEqual([{ kind: 'organization', organizationId: orgId, name: `Cliente ${run} S.L.`, role: 'ADMIN', geoNoticeAccepted: false, branding: { name: null, accent: null, logo: false } }]);
+    expect(me.body.workspaces).toEqual([{ kind: 'organization', organizationId: orgId, name: `Cliente ${run} S.L.`, role: 'ADMIN', geoNoticeAccepted: false, branding: { name: null, accent: null, logo: false }, mfaRequired: false, whistleblowing: { channel: false, manager: false } }]);
   });
 
   it('la baja la gestiona la empresa, no la propia persona', async () => {

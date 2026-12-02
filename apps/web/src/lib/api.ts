@@ -1,4 +1,4 @@
-import type { AuthResponse, ErrorCode } from '@hr/shared';
+import type { ErrorCode, SessionResponse } from '@hr/shared';
 import { saveBlob } from './download';
 
 export const API_URL: string = import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api/v1';
@@ -54,9 +54,20 @@ async function raw(path: string, { method = 'GET', body, auth = true, workspace:
   }
 }
 
+/** Idioma de los informes descargados: el de la app (inglés o, si no, español). */
+export const reportLang = (language: string | undefined): 'es' | 'en' => (language?.startsWith('en') ? 'en' : 'es');
+
+/** Quién se entera de que una empresa exige el doble factor y aún no está configurado (la sesión). */
+let onMfaSetupRequired: (() => void) | null = null;
+export function setMfaSetupRequiredHandler(fn: () => void): void {
+  onMfaSetupRequired = fn;
+}
+
 async function fail(res: Response): Promise<never> {
   const data: unknown = await res.json().catch(() => null);
-  throw new ApiError(res.status, res.status === 429 ? 'RATE_LIMITED' : ((data as { code?: ErrorCode } | null)?.code ?? 'UNKNOWN'));
+  const code = res.status === 429 ? 'RATE_LIMITED' : ((data as { code?: ErrorCode } | null)?.code ?? 'UNKNOWN');
+  if (code === 'MFA_SETUP_REQUIRED') onMfaSetupRequired?.();
+  throw new ApiError(res.status, code);
 }
 
 export type RefreshResult = 'ok' | 'denied' | 'offline';
@@ -72,7 +83,7 @@ export function refreshSession(): Promise<RefreshResult> {
       const res = await raw('/auth/refresh', { method: 'POST', auth: false });
       if (res.status >= 500) return 'offline';
       if (!res.ok) return 'denied';
-      accessToken = ((await res.json()) as AuthResponse).accessToken;
+      accessToken = ((await res.json()) as SessionResponse).accessToken;
       return 'ok';
     } catch {
       return 'offline';

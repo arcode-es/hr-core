@@ -10,6 +10,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ShiftsService } from '../shifts/shifts.service';
 import { Storage } from '../storage/storage';
 import { computeBags } from '../time/bags';
+import { type DayOff, type ReportLang, reportLang } from './text';
 
 export interface ReportHeader {
   /** null en el espacio personal. */
@@ -27,7 +28,8 @@ export type ReportSegment = TimeEntry & { location: { name: string } | null };
 export interface TimesheetDay extends DayHours {
   segments: ReportSegment[];
   /** Festivo o ausencia aprobada de ese día («Festivo: Navidad», «Vacaciones»). */
-  off: string | null;
+  /** Ausencia aprobada o festivo de ese día (el texto lo pone el informe, en su idioma). */
+  off: DayOff | null;
 }
 
 export interface TimesheetReport extends ReportHeader {
@@ -38,15 +40,6 @@ export interface TimesheetReport extends ReportHeader {
   /** Jornada anual pactada y lo trabajado en el año hasta el final del mes (si se ha indicado). */
   annual: { agreedHours: number; workedSeconds: number } | null;
 }
-
-const ABSENCE_ES: Record<AbsenceTypeId, string> = {
-  VACATION: 'Vacaciones',
-  PERSONAL: 'Asuntos propios',
-  SICK_LEAVE: 'Baja médica',
-  PAID_LEAVE: 'Permiso retribuido',
-  UNPAID: 'Permiso no retribuido',
-  OTHER: 'Ausencia',
-};
 
 export type ReportExpense = Expense & { location: { name: string } | null; customCategory: { name: string } | null };
 
@@ -99,6 +92,13 @@ export class ReportsService {
     return { organization: org, person, month, timezone: settings.timezone, generatedAt: new Date(), brand };
   }
 
+  /** Idioma del informe: el pedido o, si no, el de la cuenta de quien lo pide. */
+  async language(actorId: string, requested?: ReportLang): Promise<ReportLang> {
+    if (requested) return requested;
+    const user = await this.prisma.user.findUnique({ where: { id: actorId }, select: { locale: true } });
+    return reportLang(undefined, user?.locale);
+  }
+
   private async brand(organizationId: string): Promise<ReportHeader['brand']> {
     const org = await this.prisma.organization.findUnique({ where: { id: organizationId }, select: { settings: true } });
     const s = resolveSettings(org?.settings);
@@ -142,11 +142,11 @@ export class ReportsService {
     const holidayList = org ? await this.holidays.list(org, monthStart, monthEnd) : [];
     const calendar = org ? await this.holidays.calendar(org, monthStart, monthEnd) : null;
     const absent = org ? ((await this.absences.approvedDays(org, [subject], monthStart, monthEnd)).get(subject) ?? new Map<string, AbsenceTypeId>()) : new Map<string, AbsenceTypeId>();
-    const offLabel = (date: string): string | null => {
+    const offLabel = (date: string): DayOff | null => {
       const a = absent.get(date);
-      if (a) return ABSENCE_ES[a] ?? null;
+      if (a) return { absence: a };
       const h = holidayList.find((x) => x.date === date && !x.location);
-      return h ? `Festivo: ${h.name}` : null;
+      return h ? { holiday: h.name } : null;
     };
 
     // Una jornada pertenece al mes en que empieza, entera.

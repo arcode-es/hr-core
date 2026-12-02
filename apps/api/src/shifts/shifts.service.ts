@@ -15,9 +15,9 @@ import { ScopeService } from '../common/scope.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 type Tx = Prisma.TransactionClient;
-type ShiftRow = Shift & { user: { id: string; fullName: string }; location: { name: string; color: string | null } | null };
+export type ShiftRow = Shift & { user: { id: string; fullName: string }; location: { name: string; color: string | null } | null };
 
-const include = {
+export const shiftInclude = {
   user: { select: { id: true, fullName: true } },
   location: { select: { name: true, color: true } },
 } satisfies Prisma.ShiftInclude;
@@ -67,7 +67,7 @@ export class ShiftsService {
         plannedStart: { gte: from, lt: to },
         ...(ws.kind === 'personal' ? { userId } : supervises ? await this.scope.userWhere(userId, ws) : { userId, publishedAt: { not: null } }),
       },
-      include,
+      include: shiftInclude,
       orderBy: [{ plannedStart: 'asc' }],
     });
     return rows.map(toShiftDto);
@@ -99,7 +99,7 @@ export class ShiftsService {
               // En el espacio personal no hay a quién publicar: el turno es visible desde el principio.
               publishedAt: ws.kind === 'personal' ? new Date() : null,
             },
-            include,
+            include: shiftInclude,
           }),
         );
       }
@@ -127,7 +127,7 @@ export class ShiftsService {
           breakMinutes: input.breakMinutes,
           notes: input.notes ?? null,
         },
-        include,
+        include: shiftInclude,
       });
       // Solo se avisa de cambios en turnos que el empleado ya veía.
       return { dto: toShiftDto(row), notifyUserId: shift.publishedAt && shift.userId !== actorId ? shift.userId : null };
@@ -220,7 +220,7 @@ export class ShiftsService {
         plannedStart: { lte: new Date(at.getTime() + leadHours * 3600_000) },
         plannedEnd: { gte: at },
       },
-      include,
+      include: shiftInclude,
       orderBy: { plannedStart: 'asc' },
     });
   }

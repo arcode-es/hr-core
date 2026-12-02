@@ -1,4 +1,4 @@
-import type { LocationDto, PersonRef, ShiftDto, TeamCalendar } from '@hr/shared';
+import type { LocationDto, PersonRef, ShiftDto, TeamCalendar, UnavailabilityDto } from '@hr/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Trash2 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
@@ -10,7 +10,7 @@ import { errorMessage } from '../lib/errors';
 import { formatDuration } from '../lib/format';
 import { queryClient } from '../lib/query';
 import { useSession } from '../stores/session';
-import { absenceOn, holidayOn } from './calendar';
+import { absenceOn, holidayOn, unavailableOn } from './calendar';
 import { toast } from '../stores/toast';
 import { Button } from '../ui/Button';
 import { Field } from '../ui/Field';
@@ -34,18 +34,20 @@ interface Props {
   people: PersonRef[];
   /** Festivos y ausencias del periodo, para avisar al planificar sobre ellos. */
   calendar?: TeamCalendar;
+  /** Cuándo no está disponible cada persona: se avisa al asignar encima. */
+  unavailable?: UnavailabilityDto[];
 }
 
-export function ShiftSheet({ draft, onClose, people, calendar }: Props) {
+export function ShiftSheet({ draft, onClose, people, calendar, unavailable }: Props) {
   const { t } = useTranslation();
   return (
     <Sheet open={!!draft} onClose={onClose} title={draft?.shift ? t('shifts.editTitle') : t('shifts.newTitle')} className="sm:max-w-lg">
-      {draft && <ShiftForm key={draft.shift?.id ?? `${draft.userId}-${draft.date.getTime()}`} draft={draft} onClose={onClose} people={people} calendar={calendar} />}
+      {draft && <ShiftForm key={draft.shift?.id ?? `${draft.userId}-${draft.date.getTime()}`} draft={draft} onClose={onClose} people={people} calendar={calendar} unavailable={unavailable} />}
     </Sheet>
   );
 }
 
-function ShiftForm({ draft, onClose, people, calendar }: { draft: ShiftDraft; onClose: () => void; people: PersonRef[]; calendar?: TeamCalendar }) {
+function ShiftForm({ draft, onClose, people, calendar, unavailable }: { draft: ShiftDraft; onClose: () => void; people: PersonRef[]; calendar?: TeamCalendar; unavailable?: UnavailabilityDto[] }) {
   const { t, i18n } = useTranslation();
   const workspaceId = useSession((s) => s.workspaceId);
   const editing = draft.shift;
@@ -106,6 +108,9 @@ function ShiftForm({ draft, onClose, people, calendar }: { draft: ShiftDraft; on
     return [
       ...(absence ? [t('shifts.warnAbsence', { day: label, type: t(`absences.type.${absence.type}`), status: t(`absences.status.${absence.status}`).toLowerCase() })] : []),
       ...(holiday ? [t('shifts.warnHoliday', { day: label, name: holiday.name })] : []),
+      ...unavailableOn(unavailable, userId, iso).map((u) =>
+        t(u.startTime ? 'availability.warnHours' : 'availability.warnDay', { day: label, from: u.startTime, to: u.endTime, note: u.note ? ` (${u.note})` : '' }),
+      ),
     ];
   });
 
