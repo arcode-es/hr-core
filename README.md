@@ -34,7 +34,7 @@ It runs with Docker on a server you control: **your staff's data never leaves yo
   approval, availability, and an hours bank (regular, overtime, night and travel hours), with an iCal feed for each
   person's calendar.
 - **Leave:** holidays, personal days, sick leave and paid leave with approval, team calendar and public holidays.
-- **Expenses:** receipt photos, mileage, approval and settlement, allocated to each site.
+- **Expenses:** receipt photos read on your own server (amount, VAT, date and merchant), mileage, approval and settlement, allocated to each site.
 - **Documents:** contracts and notices signed on the phone, payslips split from a single PDF, monthly time record
   ready to sign, and training and certificates (medical check-ups, health and safety, licences) with expiry reminders.
 - **Management:** timesheet approval, working-time and rest alerts, cost per site, PDF/Excel/CSV reports and a

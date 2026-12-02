@@ -146,8 +146,11 @@ access. They need Chromium and Playwright installed.
 - **Expenses.** An employee's expense starts pending; nobody approves their own. Once approved or paid it can no longer
   be edited. Mileage is calculated by the server at the company rate (`mileageRatePerKm`, €0.26/km by default). The
   photo is compressed on the phone to under 1 MB.
-- **OCR ready, not active.** `OcrProvider` defines the contract; the default provider proposes nothing (it does not
-  invent amounts). Plugging in a real one means implementing that class and registering it in `ocr.module.ts`.
+- **On-server receipt OCR.** `OCR_PROVIDER=tesseract` (default) runs `tesseract` without a shell, with the photo on
+  stdin, in Spanish and English, one at a time and with a 30 s limit; `receipt-parser.ts` extracts the total, VAT, date,
+  merchant and tax ID from the text and leaves anything unclear as null. If Tesseract is missing, busy or fails, nothing
+  is proposed and the person fills in the expense. The photo never leaves the server. Another provider: implement
+  `OcrProvider` and register it in `ocr.module.ts`.
 - **Documents and signatures.** The file is stored once and one row is created per recipient. The signed PDF keeps the
   original intact, adds a signature line at the foot of every page and a final certificate page with the signature,
   name, ID number, date, IP, browser and the SHA-256 of the original; before signing, the stored file is checked
@@ -293,7 +296,6 @@ Installation: [documentation](README.md). Advanced deployment options: [advanced
 
 What falls outside these phases and is worth tackling before or shortly after going to production:
 
-- **Real OCR.** The integration point is ready; the default provider proposes no data.
 - **Testing on real devices.** Camera, QR scanner, touch signature, tablet kiosk, installation and push have been
   tested in a desktop browser emulating a phone.
 - **Two-factor authentication for admins.** Today accounts are protected by lockout after failed attempts and
