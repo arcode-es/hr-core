@@ -55,6 +55,17 @@ describe('Modo demo', () => {
     expect(new Set(mine.map((c) => c.person.fullName)).size).toBe(1);
   });
 
+  it('el canal de denuncias está activo con un ejemplo, pero no acepta comunicaciones nuevas (serían públicas)', async () => {
+    const token = await login(admin!);
+    const ws = (await http.get('/api/v1/me').set(bearer(token))).body.workspaces[0].organizationId as string;
+    await http.get(`/api/v1/whistleblowing/channel/${ws}`).expect(200);
+    const res = await http.post(`/api/v1/whistleblowing/channel/${ws}/reports`).send({ category: 'OTHER', description: 'Texto de prueba suficientemente largo', anonymous: true }).expect(403);
+    expect(res.body.code).toBe('DEMO_READ_ONLY');
+    const list = (await http.get('/api/v1/whistleblowing/reports').set(bearer(token)).set('X-Workspace', ws).expect(200)).body as { status: string }[];
+    expect(list).toHaveLength(1);
+    expect(list[0]!.status).toBe('ACKNOWLEDGED');
+  });
+
   it('cada cuenta entra directamente en la empresa demo, sin espacio personal', async () => {
     const me = await http.get('/api/v1/me').set(bearer(await login(luis!))).expect(200);
     expect(me.body.workspaces).toHaveLength(1);

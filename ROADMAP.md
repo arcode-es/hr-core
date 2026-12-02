@@ -17,7 +17,9 @@ Publicada el 29 de noviembre de 2026 ([cambios](CHANGELOG.md)).
 - Más idiomas, empezando por los que pida la comunidad ([#9](https://github.com/arcode-es/hr-core/issues/9)).
 - Documentación como web (GitHub Pages), con buscador.
 
-## 1.2 · Más seguro y más cómodo
+## 1.2 · Más seguro y más cómodo ✓
+
+Publicada el 2 de diciembre de 2026 ([cambios](CHANGELOG.md)).
 
 - **Doble factor (TOTP)** para administración y responsables ([#15](https://github.com/arcode-es/hr-core/issues/15)).
 - **Informes PDF en inglés** ([#37](https://github.com/arcode-es/hr-core/issues/37)).
@@ -61,7 +63,9 @@ Released on 29 November 2026 ([changes](CHANGELOG.md)).
 - More languages, starting with the ones the community asks for ([#9](https://github.com/arcode-es/hr-core/issues/9)).
 - Documentation as a website (GitHub Pages), with search.
 
-### 1.2 · Safer and easier
+### 1.2 · Safer and easier ✓
+
+Released on 2 December 2026 ([changes](CHANGELOG.md)).
 
 - **Two-factor authentication (TOTP)** for admins and managers ([#15](https://github.com/arcode-es/hr-core/issues/15)).
 - **Reports in English** ([#37](https://github.com/arcode-es/hr-core/issues/37)).

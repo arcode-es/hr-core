@@ -32,6 +32,27 @@ codes, an admin can **remove two-factor authentication** from their profile in T
 Each person's secret is stored encrypted with a key derived from `JWT_ACCESS_SECRET`: if you change that secret,
 anyone with two-factor authentication on will have to set it up again.
 
+### Whistleblowing channel (Spanish Law 2/2023)
+
+Companies with 50 or more people must have an **internal reporting system**. Turn it on in **Company › Whistleblowing
+channel** and appoint the **channel managers**: only they read and handle reports (admins do not see them just for being
+admins). The channel appears in everyone's menu and has a **public page** (`/canal/<company id>`) you can link from the
+company website for people without an account.
+
+- Reports can be **anonymous**; IP, browser and account are not stored. The reporter gets a **tracking code** to check
+  the status, read replies and add information.
+- The app tracks the deadlines: **acknowledgement within 7 days** and **response within 3 months**, extendable once by
+  another 3 with a reason. It reminds the managers before they expire.
+- Content and messages are stored **encrypted**, apart from the rest of the data, and the **register** records what was
+  done with each report without its content.
+- **Retention**: if no action has started after 3 months (it never went to "under investigation" or was not admitted),
+  the content is deleted automatically and only the register entry remains. Nothing is kept for more than 10 years.
+
+What the company must do and HR-Core does not: have its governing body appoint the person in charge of the system and
+**notify the Independent Whistleblower Protection Authority** (or the regional one), approve the system's policy and
+publish it. Check with your legal adviser. If your server keeps access logs (nginx, Caddy), do not log IPs for the
+`/api/v1/whistleblowing/` routes so as not to break anonymity.
+
 Also from the app: **Locations** (work sites with their radius on the map and their QR poster), **Team**
 (people, profiles and departments) and **Schedule** (rosters and rotating shifts).
 
