@@ -56,6 +56,7 @@ export class AccountController {
         geoNoticeAccepted: m.geoNoticeAcceptedAt !== null,
         branding: brandingOf(m.organization.settings),
         mfaRequired: !user.totpEnabledAt && (m.role === 'ADMIN' || m.role === 'MANAGER') && resolveSettings(m.organization.settings).requireMfaForManagers,
+        whistleblowing: { channel: resolveSettings(m.organization.settings).whistleblowingEnabled, manager: m.whistleblowingManager },
       })),
     ];
     return { user: toProfile(user), workspaces };

@@ -44,7 +44,7 @@ function Sidebar() {
   const user = useSession((s) => s.user)!;
   const ws = useWorkspace();
   const role = ws.kind === 'organization' ? ws.role : null;
-  const management = MANAGEMENT.filter((i) => visible(i, role));
+  const management = MANAGEMENT.filter((i) => visible(i, role, ws));
   const pending = usePendingReviews().data?.length ?? 0;
 
   return (
@@ -59,7 +59,7 @@ function Sidebar() {
           <p className="px-3 pb-1 text-[11px] font-semibold tracking-wider text-fg-subtle uppercase">
             {t('nav.general')}
           </p>
-          {GENERAL.map((i) => (
+          {GENERAL.filter((i) => !i.when || i.when(ws)).map((i) => (
             <SideLink key={i.key} item={i} />
           ))}
         </div>

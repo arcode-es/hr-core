@@ -4,13 +4,26 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Sin publicar] / [Unreleased]
 
+## [1.2.0] - 2026-12-02
+
+Más seguro y más cómodo: doble factor, canal de denuncias, formación con caducidad, cambios de turno, calendario y lectura de tickets en el propio servidor. / Safer and easier: two-factor authentication, a whistleblowing channel, training expiry, shift swaps, a calendar feed and receipt reading on your own server.
+
+### Al actualizar / When upgrading
+
+- Las migraciones se aplican solas al arrancar la API. / Migrations run automatically when the API starts.
+- Recomendado: define `MFA_ENCRYPTION_KEY` (`openssl rand -base64 48`) antes de que nadie active el doble factor o el canal de denuncias; así podrás cambiar `JWT_ACCESS_SECRET` sin perder esos datos. / Recommended: set `MFA_ENCRYPTION_KEY` (`openssl rand -base64 48`) before anyone turns on two-factor authentication or the whistleblowing channel, so you can rotate `JWT_ACCESS_SECRET` without losing that data.
+- La imagen de la API trae Tesseract con español e inglés (unos 75 MB más). Si no quieres la lectura de tickets, pon `OCR_PROVIDER=mock`. / The API image now includes Tesseract with Spanish and English (about 75 MB more). If you don't want receipt reading, set `OCR_PROVIDER=mock`.
+- Si tu proxy guarda registros de acceso, no registres las IP de `/api/v1/whistleblowing/`. / If your proxy keeps access logs, do not log IPs for `/api/v1/whistleblowing/`.
+
 ### Añadido / Added
 
 - **Doble factor (TOTP)** con una app de códigos y 10 códigos de recuperación; la empresa puede exigirlo a administración y responsables, y administración puede quitárselo a quien pierda el móvil. / **Two-factor authentication (TOTP)** with an authenticator app and 10 recovery codes; companies can require it for admins and managers, and admins can remove it for someone who lost their phone. (#15)
 - **Informes en inglés**: registro de jornada, informe detallado, gastos, registro de la plantilla, archivo para la gestoría y coste por obra salen en el idioma de la app de quien los pide. / **Reports in English**: time record, detailed record, expenses, all-staff record, payroll export and cost per site come out in the language of the requester's app. (#37)
-- **Calendario iCal**: cada persona puede suscribirse desde el móvil, Google Calendar u Outlook a sus turnos publicados y sus ausencias con una dirección privada que puede regenerar o desactivar. / **iCal calendar**: everyone can subscribe from their phone, Google Calendar or Outlook to their published shifts and absences with a private address they can regenerate or turn off. (#17)
+- **Calendario iCal**: cada persona puede suscribirse desde el móvil, Google Calendar u Outlook a sus turnos publicados y sus ausencias con una dirección privada que puede regenerar o desactivar, y botones para añadirlo a Google Calendar, Outlook o Apple. / **iCal calendar**: everyone can subscribe from their phone, Google Calendar or Outlook to their published shifts and absences with a private address they can regenerate or turn off, with buttons to add it to Google Calendar, Outlook or Apple. (#17)
 - **Formación y certificados con caducidad**: reconocimientos médicos, prevención de riesgos y carnés de cada persona, con justificante, renovación y avisos a 30 y 7 días y al caducar, para la persona y quien la supervisa; vista de quién está al día. / **Training and certificates with expiry**: medical check-ups, health and safety and licences for each person, with proof, renewal and reminders 30 and 7 days before and on expiry, to the person and their manager; an overview of who is up to date. (#35)
 - **Cambio de turnos y disponibilidad**: cada persona puede ceder o intercambiar un turno con un compañero (él acepta y su responsable lo aprueba; el cuadrante se actualiza solo) y marcar los días u horas en que no puede trabajar, que el cuadrante muestra al planificar. / **Shift swaps and availability**: anyone can give away or swap a shift with a colleague (they accept, their manager approves and the rota updates itself) and mark the days or hours they can't work, which the rota shows while planning. (#36)
+- **Canal de denuncias (Ley 2/2023)**: comunicaciones anónimas o identificadas con código de seguimiento, acuse en 7 días y respuesta en 3 meses con avisos, gestión solo por las personas responsables designadas, contenido cifrado, libro-registro y supresión a los 3 meses si no se inician actuaciones. / **Whistleblowing channel (Spanish Law 2/2023)**: anonymous or named reports with a tracking code, 7-day acknowledgement and 3-month response with reminders, handled only by the appointed managers, encrypted content, a register and deletion after 3 months if no action starts. (#34)
+- **Lectura de tickets en el propio servidor (Tesseract)**: al fotografiar un ticket se proponen el importe, el IVA, la fecha, el comercio y el CIF; la foto no sale del servidor. / **On-server receipt reading (Tesseract)**: photographing a receipt suggests the amount, VAT, date, merchant and tax ID; the photo never leaves the server. (#16)
 
 ## [1.1.0] - 2026-11-29
 

@@ -42,8 +42,12 @@ test('coste por obra y archivo para la gestoría', async ({ browser }) => {
   const c = await company(browser);
   const b = c.boss;
   const site = await apiCall<{ id: string }>(b, 'POST', '/locations', { name: 'Obra Malvarrosa', latitude: 39.48, longitude: -0.32, geofenceRadiusMeters: 120 }, c.orgId);
-  const now = new Date();
-  const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+  // El día 1 del mes anterior: siempre en el pasado, aunque la prueba corra el día 1 a primera hora
+  // (una jornada que aún no ha terminado se rechaza, como debe).
+  const prev = new Date();
+  prev.setDate(1);
+  prev.setMonth(prev.getMonth() - 1);
+  const day = `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}-01`;
   await apiCall(b, 'POST', '/time/manual', { userId: c.workerId, start: `${day}T07:00:00.000Z`, end: `${day}T15:00:00.000Z`, breaks: [], locationId: site.id, reason: 'Jornada de prueba' }, c.orgId);
 
   // Coste por hora del empleado (solo lo ve la administración).
@@ -55,6 +59,7 @@ test('coste por obra y archivo para la gestoría', async ({ browser }) => {
 
   await b.getByRole('link', { name: 'Coste por obra' }).first().click();
   await expect(b.getByRole('heading', { name: 'Coste por obra' })).toBeVisible();
+  await b.getByRole('button', { name: 'Anterior' }).click();
   await expect(b.getByRole('figure').getByRole('listitem', { name: /^Obra Malvarrosa: 148/ })).toBeVisible();
   await expect(b.getByRole('rowheader', { name: /Obra Malvarrosa/ })).toBeVisible();
   await expect(b.getByRole('row', { name: /Obra Malvarrosa/ })).toContainText('148');

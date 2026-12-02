@@ -126,6 +126,9 @@ enum NotificationType {
   SHIFT_SWAP_REQUESTED
   SHIFT_SWAP_PENDING
   SHIFT_SWAP_RESULT
+  WHISTLEBLOWING_RECEIVED
+  WHISTLEBLOWING_MESSAGE
+  WHISTLEBLOWING_DEADLINE
 
   @@map("notification_type")
 }
@@ -193,26 +196,28 @@ model Organization {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  memberships       Membership[]
-  invitations       Invitation[]
-  locations         Location[]
-  shifts            Shift[]
-  timeEntries       TimeEntry[]
-  handoverNotes     HandoverNote[]
-  expenses          Expense[]
-  expenseCategories CustomExpenseCategory[]
-  documents         Document[]
-  notifications     Notification[]
-  holidays          Holiday[]
-  absences          Absence[]
-  kiosks            KioskDevice[]
-  alerts            Alert[]
-  departments       Department[]
-  payrollImports    PayrollImport[]
-  shiftPatterns     ShiftPattern[]
-  credentials       Credential[]
-  shiftSwaps        ShiftSwap[]
-  unavailability    Unavailability[]
+  memberships           Membership[]
+  invitations           Invitation[]
+  locations             Location[]
+  shifts                Shift[]
+  timeEntries           TimeEntry[]
+  handoverNotes         HandoverNote[]
+  expenses              Expense[]
+  expenseCategories     CustomExpenseCategory[]
+  documents             Document[]
+  notifications         Notification[]
+  holidays              Holiday[]
+  absences              Absence[]
+  kiosks                KioskDevice[]
+  alerts                Alert[]
+  departments           Department[]
+  payrollImports        PayrollImport[]
+  shiftPatterns         ShiftPattern[]
+  credentials           Credential[]
+  shiftSwaps            ShiftSwap[]
+  unavailability        Unavailability[]
+  whistleblowingReports WhistleblowingReport[]
+  whistleblowingEvents  WhistleblowingEvent[]
 
   @@map("organizations")
 }
@@ -287,31 +292,33 @@ model User {
 
 /// Pertenencia de un usuario a una organización, con su rol en ella.
 model Membership {
-  id                  String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  userId              String         @map("user_id") @db.Uuid
-  organizationId      String         @map("organization_id") @db.Uuid
-  role                MembershipRole @default(EMPLOYEE)
-  jobTitle            String?        @map("job_title")
+  id                    String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId                String         @map("user_id") @db.Uuid
+  organizationId        String         @map("organization_id") @db.Uuid
+  role                  MembershipRole @default(EMPLOYEE)
+  jobTitle              String?        @map("job_title")
   /// Jornada semanal pactada, para el cálculo de bolsas de horas.
-  weeklyHours         Decimal?       @map("weekly_hours") @db.Decimal(5, 2)
+  weeklyHours           Decimal?       @map("weekly_hours") @db.Decimal(5, 2)
   /// Coste por hora (salario y cotizaciones), para el coste estimado por obra. Solo lo ve la administración.
-  hourlyCost          Decimal?       @map("hourly_cost") @db.Decimal(8, 2)
+  hourlyCost            Decimal?       @map("hourly_cost") @db.Decimal(8, 2)
   /// Cuándo recibió el aviso de geolocalización de la empresa (art. 90 LOPDGDD).
-  geoNoticeAcceptedAt DateTime?      @map("geo_notice_accepted_at") @db.Timestamptz(3)
+  geoNoticeAcceptedAt   DateTime?      @map("geo_notice_accepted_at") @db.Timestamptz(3)
   /// Días de vacaciones de esta persona; NULL = los de la empresa.
-  vacationDays        Int?           @map("vacation_days")
+  vacationDays          Int?           @map("vacation_days")
   /// Jornada anual pactada (convenio), en horas.
-  annualHours         Decimal?       @map("annual_hours") @db.Decimal(6, 1)
+  annualHours           Decimal?       @map("annual_hours") @db.Decimal(6, 1)
   /// PIN para fichar en el quiosco (hash argon2) y su bloqueo por intentos fallidos.
-  kioskPinHash        String?        @map("kiosk_pin_hash")
-  kioskPinFailures    Int            @default(0) @map("kiosk_pin_failures")
-  kioskLockedUntil    DateTime?      @map("kiosk_locked_until") @db.Timestamptz(3)
+  kioskPinHash          String?        @map("kiosk_pin_hash")
+  kioskPinFailures      Int            @default(0) @map("kiosk_pin_failures")
+  kioskLockedUntil      DateTime?      @map("kiosk_locked_until") @db.Timestamptz(3)
   /// Código de la tarjeta QR personal para identificarse en el quiosco.
-  kioskCardCode       String?        @unique @map("kiosk_card_code")
-  departmentId        String?        @map("department_id") @db.Uuid
-  active              Boolean        @default(true)
-  createdAt           DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt           DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  kioskCardCode         String?        @unique @map("kiosk_card_code")
+  departmentId          String?        @map("department_id") @db.Uuid
+  active                Boolean        @default(true)
+  /// Responsable del canal de denuncias (Ley 2/2023): solo estas personas leen y gestionan las comunicaciones.
+  whistleblowingManager Boolean        @default(false) @map("whistleblowing_manager")
+  createdAt             DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   organization Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -1035,4 +1042,99 @@ model Unavailability {
   @@index([organizationId, date])
   @@index([userId, date])
   @@map("unavailability")
+}
+
+// ── Canal de denuncias (Ley 2/2023) ─────────────────────────────────────
+
+enum WhistleblowingStatus {
+  RECEIVED
+  ACKNOWLEDGED
+  IN_PROGRESS
+  CLOSED
+
+  @@map("whistleblowing_status")
+}
+
+enum WhistleblowingOutcome {
+  FOUNDED
+  UNFOUNDED
+  DISMISSED
+  FORWARDED
+
+  @@map("whistleblowing_outcome")
+}
+
+/// Comunicación del canal de denuncias. El contenido y la identidad van cifrados (sealed); el código de seguimiento
+/// solo se guarda como hash. Separado del resto de datos de RR. HH.
+model WhistleblowingReport {
+  id                     String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId         String                 @map("organization_id") @db.Uuid
+  /// Número correlativo de la empresa para el libro-registro (CD-2026-0001).
+  reference              String
+  codeHash               String                 @unique @map("code_hash")
+  category               String
+  anonymous              Boolean
+  /// JSON cifrado: { description, name?, contact? }. NULL una vez suprimido.
+  sealed                 String?
+  status                 WhistleblowingStatus   @default(RECEIVED)
+  outcome                WhistleblowingOutcome?
+  receivedAt             DateTime               @default(now()) @map("received_at") @db.Timestamptz(3)
+  acknowledgeBy          DateTime               @map("acknowledge_by") @db.Timestamptz(3)
+  acknowledgedAt         DateTime?              @map("acknowledged_at") @db.Timestamptz(3)
+  respondBy              DateTime               @map("respond_by") @db.Timestamptz(3)
+  extendedAt             DateTime?              @map("extended_at") @db.Timestamptz(3)
+  investigationStartedAt DateTime?              @map("investigation_started_at") @db.Timestamptz(3)
+  closedAt               DateTime?              @map("closed_at") @db.Timestamptz(3)
+  purgedAt               DateTime?              @map("purged_at") @db.Timestamptz(3)
+  ackReminded            Boolean                @default(false) @map("ack_reminded")
+  responseReminded       Boolean                @default(false) @map("response_reminded")
+  updatedAt              DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  messages     WhistleblowingMessage[]
+  events       WhistleblowingEvent[]
+
+  @@unique([organizationId, reference])
+  @@index([organizationId, status])
+  @@map("whistleblowing_reports")
+}
+
+enum WhistleblowingAuthor {
+  INFORMANT
+  MANAGER
+
+  @@map("whistleblowing_author")
+}
+
+model WhistleblowingMessage {
+  id        String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  reportId  String               @map("report_id") @db.Uuid
+  author    WhistleblowingAuthor
+  /// Texto cifrado.
+  sealed    String
+  createdAt DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  report WhistleblowingReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@index([reportId, createdAt])
+  @@map("whistleblowing_messages")
+}
+
+/// Libro-registro (art. 26): qué se hizo y cuándo, sin el contenido de las comunicaciones.
+model WhistleblowingEvent {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  reportId       String?  @map("report_id") @db.Uuid
+  kind           String
+  /// Quién lo hizo (responsable o administración); NULL = la persona informante o el sistema.
+  actorId        String?  @map("actor_id") @db.Uuid
+  actorName      String?  @map("actor_name")
+  detail         Json     @default("{}")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  report       WhistleblowingReport? @relation(fields: [reportId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@map("whistleblowing_events")
 }
