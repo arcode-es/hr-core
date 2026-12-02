@@ -45,11 +45,12 @@ const PATTERNS_EN = {
   '/Pendientes/': /Pending/,
   '/Por aprobar/': /To approve/,
   '/Responsables de/': /Managers of/,
+  '/Proponer un cambio del turno/': /Propose a swap for the/,
 };
 
 /** Textos que la app traduce de dos formas según la pantalla: aquí, la de la pantalla que se captura. */
 const EXACT_EN = {
-  'Importar plantilla': 'Import template',
+  'Importar plantilla': 'Import staff',
 };
 
 /** El texto (o patrón) de la interfaz en el idioma de los manuales. */

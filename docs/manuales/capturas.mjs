@@ -93,6 +93,11 @@ async function drawSignature(page) {
 }
 
 const DOC_TITLE = 'Entrega de equipos de protección';
+// Los gastos de ejemplo de la demo son de los 9 días anteriores: a principios de mes están en el mes pasado.
+const EXPENSES_LAST_MONTH = new Date().getDate() <= 9;
+const toExpenseMonth = async (page) => {
+  if (EXPENSES_LAST_MONTH) await page.getByRole('button', { name: t('Anterior'), exact: true }).filter({ visible: true }).first().click();
+};
 let kioskCode = '';
 
 // ───────────────────────── Administración (escritorio), primera parte ─────────────────────────
@@ -190,9 +195,10 @@ await step('fichar', async () => {
   await m.getByTestId('handover-note').first().waitFor();
   await m.evaluate(() => scrollTo(0, 0));
   await shot(m, 'm-relevo-recibida');
-  while (await m.getByTestId('handover-note').count()) {
-    await m.getByTestId('handover-note').first().getByRole('button', { name: t('Entendido') }).click();
-    await m.waitForTimeout(600);
+  // Se cierran las notas (como mucho unas cuantas): si un clic no llega, se sigue con el resto del recorrido.
+  for (let i = 0; i < 6 && (await m.getByTestId('handover-note').count()); i++) {
+    await m.getByTestId('handover-note').first().getByRole('button', { name: t('Entendido') }).click({ timeout: 5000 }).catch(() => undefined);
+    await m.waitForTimeout(800);
   }
   await m.waitForTimeout(3000);
   await shot(m, 'm-fichar-trabajando');
@@ -243,6 +249,46 @@ await step('horario', async () => {
   await shot(m, 'm-horario');
 });
 
+await step('cambio de turno', async () => {
+  await m.goto('schedule');
+  const propose = m.getByRole('button', { name: t(/Proponer un cambio del turno/) });
+  await m.getByText(t(/Libre/)).first().waitFor();
+  if ((await propose.count()) === 0) await m.getByRole('button', { name: t('Siguiente'), exact: true }).click();
+  await propose.first().click();
+  const sheet = m.getByRole('dialog');
+  const peer = sheet.getByLabel(t('Compañero'));
+  await peer.locator('option', { hasText: 'Ana Vidal' }).first().waitFor({ state: 'attached' });
+  await peer.selectOption((await peer.locator('option', { hasText: 'Ana Vidal' }).first().getAttribute('value')) ?? '');
+  const what = sheet.getByLabel(t('Qué le propones'));
+  await sheet.getByLabel(t('Mensaje (opcional)')).fill('Tengo cita en el médico');
+  // Cambiarlo por un turno de Ana que no choque con los de Luis: se prueba hasta que uno vale.
+  const options = await what.locator('option').count();
+  for (let i = 1; i < options; i++) {
+    await what.selectOption({ index: i });
+    if (i === 1) await shot(m, 'm-cambio-turno');
+    await sheet.getByRole('button', { name: t('Enviar propuesta') }).click();
+    if (await sheet.waitFor({ state: 'hidden', timeout: 3000 }).then(() => true, () => false)) break;
+  }
+  const part = section(m, 'Cambios de turno');
+  await part.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await shot(m, 'm-cambios', { of: part });
+});
+
+await step('disponibilidad', async () => {
+  await m.goto('schedule');
+  await m.getByRole('button', { name: t('Marcar') }).click();
+  const sheet = m.getByRole('dialog');
+  await sheet.getByLabel(t('Todo el día')).uncheck();
+  await sheet.getByLabel(t('Desde')).fill('16:00');
+  await sheet.getByLabel(t('Hasta')).fill('20:00');
+  await sheet.getByLabel(t('Motivo (opcional)')).fill('Clase de inglés');
+  await shot(m, 'm-disponibilidad');
+  await sheet.getByRole('button', { name: t('Guardar') }).click();
+  const part = section(m, 'Cuándo no puedo');
+  await part.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await shot(m, 'm-disponibilidad-lista', { of: part });
+});
+
 await step('ausencias', async () => {
   await m.goto('absences');
   await m.getByRole('button', { name: t('Pedir ausencia') }).waitFor();
@@ -255,6 +301,8 @@ await step('ausencias', async () => {
 await step('gastos', async () => {
   await m.goto('expenses');
   await m.getByRole('button', { name: t('Añadir gasto') }).first().waitFor();
+  await toExpenseMonth(m);
+  await m.getByRole('button', { name: t(/Ferretería Levante/) }).waitFor();
   await shot(m, 'm-gastos');
   await m.getByRole('button', { name: t('Sin ticket') }).click();
   await m.getByLabel(t(/Importe total/)).fill('14,80');
@@ -288,6 +336,25 @@ await step('nómina', async () => {
   await shot(m, 'm-nomina');
 });
 
+await step('formación', async () => {
+  await m.goto('credentials');
+  await m.getByRole('heading', { name: t('Formación y certificados') }).waitFor();
+  await m.waitForTimeout(800);
+  await shot(m, 'm-formacion');
+});
+
+await step('canal de denuncias', async () => {
+  await m.goto('canal');
+  await m.getByRole('heading', { name: t('Canal de denuncias') }).waitFor();
+  await shot(m, 'm-canal');
+  await m.getByLabel(t('Sobre qué trata')).selectOption({ index: 3 });
+  await m.getByLabel(t('Qué ha pasado')).fill('El andamio de la fachada norte no tiene barandilla en el tercer nivel.');
+  await m.getByLabel(t('Qué ha pasado')).scrollIntoViewIfNeeded();
+  await shot(m, 'm-canal-enviar');
+  await m.getByRole('radio', { name: t('Consultar con mi código') }).click();
+  await shot(m, 'm-canal-consultar');
+});
+
 await step('avisos', async () => {
   await m.goto('');
   await m.getByRole('button', { name: t(/^Avisos/) }).click();
@@ -302,13 +369,24 @@ await step('más y ajustes', async () => {
   await m.goto('settings');
   await m.getByRole('heading', { name: t('PIN del quiosco') }).waitFor();
   await shot(m, 'm-ajustes');
-  for (const [title, name] of [['Apariencia', 'm-ajustes-apariencia'], ['Notificaciones', 'm-ajustes-avisos'], ['PIN del quiosco', 'm-ajustes-pin'], ['Sesiones abiertas', 'm-ajustes-sesiones'], ['Privacidad y datos', 'm-ajustes-privacidad']]) {
+  for (const [title, name] of [['Apariencia', 'm-ajustes-apariencia'], ['Notificaciones', 'm-ajustes-avisos'], ['PIN del quiosco', 'm-ajustes-pin'], ['Seguridad', 'm-ajustes-seguridad'], ['Calendario', 'm-ajustes-calendario'], ['Sesiones abiertas', 'm-ajustes-sesiones'], ['Privacidad y datos', 'm-ajustes-privacidad']]) {
     const part = section(m, title);
     await part.evaluate((el) => el.scrollIntoView({ block: 'center' }));
     await shot(m, name, { of: part });
   }
 });
 await luis.context.close();
+
+// La compañera acepta el cambio: así queda pendiente de aprobar en el cuadrante de Administración.
+const ana = await enter(/Ana Vidal Torres/, phone);
+await ana.login();
+await step('la compañera acepta el cambio', async () => {
+  const a = ana.page;
+  await a.goto('schedule');
+  await a.getByRole('button', { name: t('Aceptar') }).first().click();
+  await a.getByText(t('Espera aprobación')).first().waitFor();
+});
+await ana.context.close();
 
 // ───────────────────────────────── Quiosco (tablet) ─────────────────────────────────
 console.log('Quiosco en la tablet');
@@ -388,6 +466,12 @@ await step('cuadrante', async () => {
   await shot(d, 'd-rotativos-aplicar');
 });
 
+await step('cambios de turno por aprobar', async () => {
+  await d.goto('schedule');
+  await d.getByRole('button', { name: t('Aprobar') }).first().waitFor();
+  await shot(d, 'd-cambios-aprobar');
+});
+
 await step('ausencias', async () => {
   await d.goto('absences');
   await d.getByRole('button', { name: t('Aprobar') }).first().waitFor();
@@ -413,6 +497,7 @@ await step('gastos', async () => {
   await shot(d, 'd-gasto-detalle');
   await closeDialog(d);
   await d.getByRole('radio', { name: t('Liquidación') }).click();
+  await toExpenseMonth(d);
   await d.getByRole('button', { name: t('Marcar como pagado') }).first().waitFor();
   await shot(d, 'd-gastos-liquidacion');
   await d.getByRole('button', { name: t('Marcar como pagado') }).first().click();
@@ -436,6 +521,32 @@ await step('documentos', async () => {
   await d.getByRole('button', { name: t('Registro mensual') }).click();
   await d.getByText(t('Enviar el registro de jornada')).waitFor();
   await shot(d, 'd-registro-mensual');
+});
+
+await step('formación y certificados', async () => {
+  await d.goto('credentials');
+  await d.getByRole('heading', { name: t('Formación y certificados') }).waitFor();
+  await d.waitForTimeout(800);
+  await shot(d, 'd-formacion', { full: true });
+  await d.getByRole('button', { name: t('Registrar') }).click();
+  const sheet = d.getByRole('dialog');
+  await sheet.getByLabel(t('Tipo')).selectOption('SAFETY_TRAINING');
+  await sheet.getByLabel(t('Nombre')).fill('PRL 6 h trabajos en altura');
+  await shot(d, 'd-formacion-registrar');
+  await closeDialog(d);
+});
+
+await step('canal de denuncias', async () => {
+  await d.goto('whistleblowing');
+  await d.getByRole('button', { name: /CD-\d{4}-\d{4}/ }).first().waitFor();
+  await shot(d, 'd-canal');
+  await d.getByRole('button', { name: /CD-\d{4}-\d{4}/ }).first().click();
+  await d.getByText(t('Mensajes con la persona informante')).waitFor();
+  await shot(d, 'd-canal-detalle', { full: true });
+  await d.goto('whistleblowing');
+  await d.getByRole('radio', { name: t('Libro-registro') }).click();
+  await d.getByText(t('Comunicación recibida')).first().waitFor();
+  await shot(d, 'd-canal-registro');
 });
 
 await step('equipo', async () => {
@@ -485,6 +596,7 @@ await step('empresa', async () => {
     ['Calendario laboral y vacaciones', 'd-empresa-calendario'],
     ['Festivos', 'd-empresa-festivos'],
     ['Quioscos de fichaje', 'd-empresa-quioscos'],
+    ['Canal de denuncias', 'd-empresa-canal'],
   ]) {
     await step(`empresa › ${title}`, async () => {
       const part = section(d, title);

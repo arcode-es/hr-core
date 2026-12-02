@@ -83,6 +83,17 @@ ${pasos(
   'Create the shifts as drafts, check them on the rota and publish them as usual.',
 )}
 ${pantalla('d-rotativos-aplicar', 'Applying a rotating pattern to several people')}
+
+<h3>Shift swaps and availability</h3>
+<p>Anyone can ask a colleague to take their shift or swap it (chapter {{cap:horario}}). When the colleague accepts, the swap appears at the top of the rota for you to approve:</p>
+${pantalla('d-cambios-aprobar', 'Shift swaps awaiting your approval')}
+${lista(
+  `${b(ui('Aprobar'))}: the shifts change owner and the rota updates by itself. Both people are notified.`,
+  `${b(ui('No aprobar'))}: nothing changes and they are notified.`,
+  'Before applying it, HR-Core checks that the shifts have not changed and that nobody ends up with two shifts at once. If not, the swap is marked as no longer possible.',
+  'It is approved by someone who manages both people, never by someone taking part in the swap.',
+)}
+<p>When someone marks that they are <strong>not available</strong> on a day or for some hours, you will see it in their cell on the rota ("Unavailable · 16:00–20:00"). If you assign them a shift on top, the form warns you but does not stop you: it is your call.</p>
 `,
   },
   {
@@ -196,6 +207,56 @@ ${recorte('d-empresa-registro', 'Automatic sending of the monthly timesheet')}
 `,
   },
   {
+    id: 'formacion-gestion',
+    title: 'Training, certificates and expiry',
+    lead: "Your people's medical check-ups, health and safety courses and licences, with reminders before they expire.",
+    html: `
+<p>In <strong>${ui('Formación')}</strong> you see at a glance who is up to date: how many certificates are <strong>expired</strong>, how many <strong>expire soon</strong> (30 days or less) and how many are <strong>up to date</strong>. Filter by status or by person.</p>
+${pantalla('d-formacion', "The team's training and certificates")}
+<h3>Adding a certificate</h3>
+${pasos(
+  `Tap ${b(ui('Registrar'))}.`,
+  'Choose the <strong>person</strong> and the <strong>type</strong>: medical check-up, health and safety, machinery licence, driving licence or other.',
+  'Give it a clear <strong>name</strong> (for example "20 h construction health and safety" or "Forklift"), the issue date and the <strong>expiry</strong> date. If it does not expire, leave the date empty.',
+  'Attach the <strong>proof</strong> as a PDF or image, if you have it, and save.',
+)}
+${pantalla('d-formacion-registrar', 'Adding training or a certificate')}
+<h3>Renewal and reminders</h3>
+${lista(
+  `${b(ui('Renovar'))} records the new one with its dates: the previous one stops counting and sending reminders, and stays in the history.`,
+  'HR-Core reminds the person and their manager <strong>30 days</strong> before, <strong>7 days</strong> before and on the expiry day. If you change the date, the reminders start again.',
+  'Each person sees theirs on their phone; they cannot add them themselves.',
+)}
+`,
+  },
+  {
+    id: 'canal-gestion',
+    title: 'Whistleblowing channel',
+    lead: 'The internal reporting system required by Spanish Law 2/2023: only for the channel managers.',
+    html: `
+<p>Companies with 50 or more people must have a channel to report wrongdoing confidentially or anonymously. An admin turns it on in <strong>${ui('Empresa')} › ${ui('Canal de denuncias')}</strong> and appoints the <strong>channel managers</strong>. Only they see <strong>${ui('Denuncias recibidas')}</strong> and read the reports; admins do not, just for being admins.</p>
+${recorte('d-empresa-canal', 'Turning on the channel and appointing managers')}
+<h3>Handling a report</h3>
+${pantalla('d-canal', 'Reports received, with their deadlines')}
+${pasos(
+  `${b(ui('Acusar recibo'))} within <strong>7 days</strong>. The reporter gets an automatic message.`,
+  `${b(ui('Iniciar investigación'))} when you start acting on it.`,
+  'Write to the reporter from the same screen: they read your messages with their code and can reply.',
+  `${b(ui('Cerrar'))} with the outcome (founded, not confirmed, not admitted or forwarded to the authority) and, if you like, a final response. You must respond within <strong>3 months</strong>; in particularly complex cases, ${b(ui('Ampliar plazo 3 meses'))} once, with the reason.`,
+)}
+${pantalla('d-canal-detalle', 'A report: content, status and messages')}
+<p>You are notified when a report or a message arrives, and before the acknowledgement and response deadlines. Notifications and emails never include the content.</p>
+<h3>Register and retention</h3>
+<p>The <strong>${ui('Libro-registro')}</strong> tab records what was done with each report (received, acknowledged, messages, investigation, extension, closure), without its content.</p>
+${pantalla('d-canal-registro', 'The register')}
+${lista(
+  'Content and messages are stored encrypted and apart from the rest of the data.',
+  'If no action has started <strong>3 months</strong> after receipt, the content is deleted automatically and only the register entry remains. Nothing is kept for more than 10 years.',
+)}
+${nota('HR-Core provides the tool. The company must have its governing body appoint the person in charge of the system, notify the Independent Whistleblower Protection Authority, and approve and publish the system\'s policy. Check with your legal adviser.', 'ojo')}
+`,
+  },
+  {
     id: 'equipo',
     title: 'Team, new staff and invitations',
     lead: 'Adding staff one by one or all at once, and organising them by department.',
@@ -229,6 +290,7 @@ ${lista(
   '<strong>Conditions</strong>: holiday days, annual and weekly hours if they differ from the general ones, and <strong>hourly cost</strong>, which feeds the cost per site report.',
   '<strong>Kiosk</strong>: generate their card to identify themselves on the tablet (a new card cancels the previous one), and clear their PIN so they can choose another if they have forgotten it.',
   'Deactivate their access when they leave the company: they can no longer sign in, and their working-time record is kept.',
+  `${b(ui('Quitar el doble factor'))} <small>(Admin)</small>, if they have lost their phone and their recovery codes. They are notified by email and can set it up again. If they also work for another company, it is done on the server.`,
 )}
 ${pantalla('d-miembro', ui('Gestionar miembro'))}
 
@@ -295,7 +357,7 @@ ${tabla(
   ],
 )}
 ${pantalla('d-informes', 'The month\'s reports')}
-${nota('Only approved workdays are included, and reports are generated on the spot with current data. They are currently produced in Spanish. The <strong>Inspector</strong> role can view and download these records without being able to change anything.')}
+${nota('Only approved workdays are included, and reports are generated on the spot with current data. They come out in the <strong>language you are using the app in</strong>, Spanish or English. The <strong>Inspector</strong> role can view and download these records without being able to change anything.')}
 
 <h3>The file for your payroll provider <small>(Admin)</small></h3>
 <p>Every payroll provider asks for the data in its own way. Under <strong>${ui('Empresa')} › ${ui('Exportación para la gestoría')}</strong> you choose <strong>which columns</strong> the monthly file includes and <strong>in which order</strong>: ID number, name, department, days worked, regular, overtime, night and travel hours, holiday and sick days, expenses… You set it up once and then just download it each month.</p>
@@ -327,6 +389,7 @@ ${lista(
   '<strong>Punctuality tolerance</strong>, in minutes.',
 )}
 ${recorte('d-empresa-jornada', 'Working-time and clock-in rules')}
+<p>In the same section, <strong>${ui('Exigir doble factor a administración y responsables')}</strong> makes anyone with those roles set up an authenticator app (chapter {{cap:ajustes}}) before they can keep using HR-Core in this company.</p>
 
 <h3>${ui('Privacidad y desconexión')}</h3>
 ${lista(
@@ -347,6 +410,7 @@ ${tabla(
     [`${ui('Gastos')} (rate per kilometre)`, 'Chapter {{cap:gastos-gestion}}'],
     [ui('Calendario laboral y vacaciones'), 'Chapter {{cap:ausencias-gestion}}'],
     [ui('Quioscos de fichaje'), 'Chapter {{cap:ubicaciones}}'],
+    [ui('Canal de denuncias'), 'Chapter {{cap:canal-gestion}}'],
   ],
 )}
 `,

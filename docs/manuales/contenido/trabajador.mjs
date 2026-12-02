@@ -144,6 +144,28 @@ ${lista(
   'Arriba ves siempre tu saldo de vacaciones del año: días totales, disfrutados y pendientes de aprobar.',
   'Al final de la página están los <strong>próximos festivos</strong> de tu centro.',
 )}
+
+<h3>Cambiar un turno con un compañero</h3>
+<p>Si no puedes hacer un turno, puedes proponer a un compañero que se lo quede o que te lo cambie por uno suyo.</p>
+${pasos(
+  'En <strong>Horario</strong>, toca el turno que quieres cambiar (tiene que estar publicado y no haber empezado).',
+  'Elige al <strong>compañero</strong>. La lista te dice quién trabaja ya a esa hora.',
+  'Elige qué le propones: <strong>cederle el turno</strong> o <strong>cambiarlo por uno suyo</strong> de esa semana o la siguiente.',
+  `Escribe un mensaje si quieres y pulsa ${b('Enviar propuesta')}.`,
+)}
+${movil(['m-cambio-turno', 'Proponer un cambio'], ['m-cambios', 'Tus cambios de turno y su estado'])}
+<p>Tu compañero recibe un aviso y lo <strong>acepta</strong> o no. Después lo <strong>aprueba tu responsable</strong>, y entonces el horario de los dos se actualiza solo. Mientras esté pendiente puedes retirarlo con ${b('Retirar')}. Si mientras tanto el turno cambia o empieza, la propuesta deja de valer.</p>
+
+<h3>Cuándo no puedes trabajar</h3>
+<p>En <strong>Horario › Cuándo no puedo</strong> marcas los días, o las horas de un día, en que no estás disponible: una clase, una cita… Pulsa ${b('Marcar')}, elige el día y, si no es el día entero, desde qué hora hasta cuál. Tu responsable lo verá en el cuadrante al planificar.</p>
+${movil(['m-disponibilidad', 'Marcar cuándo no puedes'], ['m-disponibilidad-lista', 'Lo que has marcado'])}
+${nota('Marcar que no puedes no es pedir una ausencia: es un aviso para quien planifica. Para vacaciones, permisos o bajas, pide una ausencia.')}
+
+<h3>Tu horario en el calendario del móvil</h3>
+<p>En <strong>Ajustes › Calendario</strong> pulsa ${b('Activar el calendario')} y luego el botón de tu calendario: <strong>Google Calendar</strong>, <strong>Outlook</strong> o <strong>iPhone, iPad o Mac</strong>. Tus turnos publicados y tus ausencias aparecerán allí y se actualizarán solos. Para otro calendario, copia la dirección y pégala en «Añadir calendario desde URL».</p>
+${recorte('m-ajustes-calendario', 'El calendario, en Ajustes', 'estrecho')}
+${nota('En la demo no se puede activar: las cuentas de prueba son de todos.', 'demo')}
+${nota('La dirección es privada: quien la tenga ve tus turnos y ausencias. Si crees que la ha visto alguien, pulsa «Generar una dirección nueva» y la anterior deja de funcionar.', 'ojo')}
 `,
   },
   {
@@ -154,11 +176,12 @@ ${lista(
 <h3>Apuntar un gasto</h3>
 ${pasos(
   `Entra en <strong>Gastos</strong> y pulsa ${b('Añadir gasto')}.`,
-  'Haz una foto al ticket y escribe el importe, la fecha y el comercio.',
+  'Haz una foto al ticket. La app lo lee y propone el <strong>importe</strong>, el <strong>IVA</strong>, la <strong>fecha</strong> y el <strong>comercio</strong>: revísalos y corrige lo que haga falta.',
   'Elige la <strong>categoría</strong>: comida, combustible, peaje o parking, alojamiento, material, kilometraje u otros, además de las propias de tu empresa.',
   'Indica cómo lo pagaste: «Lo adelanté yo» (te lo devolverán) o «Tarjeta de empresa».',
   'Si quieres, asócialo a una obra o centro, y guárdalo.',
 )}
+${nota('La lectura del ticket se hace en el servidor de tu empresa: la foto no se envía a ningún servicio externo. Lo que no se lee con claridad se queda en blanco para que lo escribas tú; con tickets arrugados o mal iluminados, revisa siempre el importe.', 'truco')}
 <p>¿No hay ticket? Usa ${b('Sin ticket')} y rellena los datos a mano. Para el <strong>kilometraje</strong> solo indicas los kilómetros: el importe se calcula con el precio por kilómetro de tu empresa.</p>
 ${movil(['m-gastos', 'Tus gastos del mes'], ['m-gasto-nuevo', 'Un gasto nuevo'], ['m-gasto-rechazado', 'Un gasto rechazado, con el motivo'])}
 
@@ -215,6 +238,50 @@ ${movil(['m-nomina', 'La nómina del mes'])}
 `,
   },
   {
+    id: 'formacion',
+    title: 'Formación y certificados',
+    lead: 'Tu reconocimiento médico, tus cursos de prevención y tus carnés, y cuándo caducan.',
+    html: `
+<p>En <strong>Formación</strong> (en el móvil, dentro de <strong>Más</strong>) ves lo que la empresa tiene registrado de ti: reconocimientos médicos, formación de prevención de riesgos, carnés de maquinaria o de conducir… Cada uno con su fecha de caducidad y su estado.</p>
+${tabla(
+  ['Estado', 'Qué significa'],
+  [
+    ['Al día', 'Vigente.'],
+    ['Caduca pronto', 'Caduca en 30 días o menos: toca renovarlo.'],
+    ['Caducado', 'Ya no vale. Habla con tu responsable.'],
+    ['Sin caducidad', 'No caduca.'],
+  ],
+)}
+${movil(['m-formacion', 'Tu formación y tus certificados'])}
+<p>Recibes un aviso <strong>30 días</strong> antes de que caduque, otro <strong>7 días</strong> antes y otro el día que caduca; tu responsable también. Si tiene justificante, puedes abrirlo con ${b('Justificante')}.</p>
+${nota('Los registra la empresa. Si has renovado un curso o un carné, da el justificante a tu responsable para que lo actualice.')}
+`,
+  },
+  {
+    id: 'canal',
+    title: 'Canal de denuncias',
+    lead: 'Para comunicar una irregularidad con confidencialidad, también de forma anónima.',
+    html: `
+<p>Si tu empresa tiene el canal activado, lo encuentras en el menú como <strong>Canal de denuncias</strong> (en el móvil, en <strong>Más</strong>). Es una página aparte que <strong>no usa tu sesión</strong>: lo que envíes no queda ligado a tu cuenta. También se puede abrir sin cuenta, desde la dirección que publique la empresa.</p>
+${movil(['m-canal', 'El canal y sus garantías'], ['m-canal-enviar', 'Enviar una comunicación'], ['m-canal-consultar', 'Consultar con el código'])}
+<h3>Enviar una comunicación</h3>
+${pasos(
+  'Elige <strong>sobre qué trata</strong>: acoso, fraude, seguridad y salud, discriminación, protección de datos, medio ambiente u otra infracción.',
+  'Cuenta <strong>qué ha pasado</strong> con el detalle que puedas: qué, cuándo, dónde y quién.',
+  'Déjala <strong>anónima</strong> o desmarca la casilla y escribe tu nombre y cómo contactarte.',
+  `Pulsa ${b('Enviar comunicación')}.`,
+)}
+<p>Al enviarla recibes un <strong>código de seguimiento</strong>. Guárdalo: no se vuelve a mostrar y no se puede recuperar. Con él, en ${b('Consultar con mi código')}, ves el estado y los plazos, lees lo que te responda la persona responsable y añades información, sin identificarte.</p>
+${lista(
+  'Recibirás <strong>acuse de recibo en 7 días</strong> y una <strong>respuesta en un máximo de 3 meses</strong>.',
+  'Solo lee las comunicaciones la persona responsable del canal que designa la empresa.',
+  'No se guarda tu IP, tu navegador ni tu cuenta.',
+  'La ley prohíbe cualquier represalia contra quien informa de buena fe. También puedes acudir a la Autoridad Independiente de Protección del Informante.',
+)}
+${nota('En la demo el canal no acepta comunicaciones nuevas, porque cualquiera podría leerlas.', 'demo')}
+`,
+  },
+  {
     id: 'ajustes',
     title: 'Tus ajustes, tu privacidad y tus datos',
     lead: 'El PIN del quiosco, cómo quieres que te avisen y el control sobre tu información.',
@@ -235,6 +302,17 @@ ${recorte('m-ajustes-pin', 'Tu PIN es personal: nadie más lo conoce, tampoco la
 <p>En <strong>Avisos por correo</strong> decides qué quieres recibir también en tu buzón, por grupos: documentos, respuestas a lo que pides, cambios de horario y alertas de jornada. Desmarca lo que no te interese; los avisos dentro de la app siguen llegando.</p>
 ${nota('La demo no envía correos, así que este apartado no aparece en ella. En una instalación real lo encontrarás en Ajustes, debajo de Notificaciones.', 'demo')}
 <p>Si la empresa ha fijado un <strong>horario de desconexión digital</strong>, fuera de él no recibes notificaciones en el móvil: los avisos te esperan en la app.</p>
+
+<h3>Doble factor</h3>
+<p>En <strong>Seguridad</strong> puedes añadir un segundo paso al entrar: además de la contraseña, un código de 6 cifras de una app como Google Authenticator, Microsoft Authenticator o Aegis.</p>
+${pasos(
+  `Pulsa ${b('Activar el doble factor')} y escanea el código QR con la app (o escribe la clave que aparece debajo).`,
+  `Escribe el código de 6 cifras que te muestra la app y pulsa ${b('Confirmar y activar')}.`,
+  'Guarda los <strong>10 códigos de recuperación</strong>: cada uno sirve una vez para entrar si pierdes el móvil.',
+)}
+${recorte('m-ajustes-seguridad', 'El doble factor, en Ajustes', 'estrecho')}
+<p>Tu empresa puede exigirlo a administración y responsables. Si pierdes el móvil y los códigos, Administración puede quitártelo.</p>
+${nota('En la demo no se puede activar: las cuentas de prueba son de todos.', 'demo')}
 
 <h3>Contraseña y sesiones</h3>
 <p>Cambia tu contraseña en <strong>Contraseña</strong>. En <strong>Sesiones abiertas</strong> ves los dispositivos donde tienes la cuenta abierta; si no reconoces alguno, ciérralo desde ahí.</p>
