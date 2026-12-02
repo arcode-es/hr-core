@@ -102,6 +102,7 @@ describe('Cuentas, espacios e invitaciones', () => {
       name: `Reformas ${run}`,
       role: 'ADMIN',
       mfaRequired: false,
+      whistleblowing: { channel: false, manager: false },
     });
   });
 

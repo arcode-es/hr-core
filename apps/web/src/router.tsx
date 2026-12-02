@@ -5,6 +5,8 @@ import { AppShell } from './app/AppShell';
 import { Absences } from './pages/Absences';
 import { Alerts } from './pages/Alerts';
 import { Credentials } from './pages/Credentials';
+import { Whistleblowing } from './pages/Whistleblowing';
+import { WhistleblowingChannel } from './pages/WhistleblowingChannel';
 import { NoAccess, VerifyEmail } from './pages/Access';
 import { Clock } from './pages/Clock';
 import { Company } from './pages/Company';
@@ -74,6 +76,12 @@ function RequireAuth() {
   return <Outlet />;
 }
 
+/** Desde el menú: la página pública del canal de la empresa activa. */
+function ChannelRedirect() {
+  const workspaceId = useSession((s) => s.workspaceId);
+  return <Navigate to={`/canal/${workspaceId}`} replace />;
+}
+
 function GuestOnly() {
   const status = useSession((s) => s.status);
   // El acceso cambia según la instalación (demo, cliente, abierta): se espera a saberla.
@@ -98,6 +106,8 @@ export const router = createBrowserRouter([
   { path: '/reset-password', element: <ResetPassword /> },
   { path: '/verify-email', element: <VerifyEmail /> },
   { path: '/legal/:page', element: <Legal /> },
+  // Canal de denuncias: público y sin sesión, para que nadie tenga que identificarse.
+  { path: '/canal/:orgId', element: <WhistleblowingChannel /> },
   // Tablet compartida: sin sesión de nadie, se identifica con su propio token.
   { path: '/kiosk', element: <Kiosk /> },
   {
@@ -123,6 +133,8 @@ export const router = createBrowserRouter([
           { path: '/absences', element: <Absences /> },
           { path: '/alerts', element: <Alerts /> },
           { path: '/credentials', element: <Credentials /> },
+          { path: '/canal', element: <ChannelRedirect /> },
+          { path: '/whistleblowing', element: <Whistleblowing /> },
           { path: '/sites', element: <Sites /> },
           { path: '/settings', element: <Settings /> },
           { path: '/company', element: <Company /> },

@@ -32,6 +32,27 @@ los códigos, administración puede **quitarle el doble factor** desde su ficha 
 El secreto de cada persona se guarda cifrado con una clave derivada de `JWT_ACCESS_SECRET`: si cambias ese secreto,
 quien tuviera el doble factor activo tendrá que volver a configurarlo.
 
+### Canal de denuncias (Ley 2/2023)
+
+Las empresas de 50 o más personas deben tener un **sistema interno de información**. En **Empresa › Canal de
+denuncias** se activa y se designa a las **personas responsables**: solo ellas leen y gestionan las comunicaciones
+(administración, por serlo, no las ve). El canal aparece en el menú de toda la plantilla y tiene una **página pública**
+(`/canal/<id de la empresa>`) que se puede enlazar desde la web de la empresa para quien no tenga cuenta.
+
+- Se puede comunicar de forma **anónima**; no se guarda la IP, el navegador ni la cuenta. La persona recibe un **código
+  de seguimiento** para consultar el estado, leer las respuestas y añadir información.
+- La app lleva los plazos: **acuse de recibo en 7 días** y **respuesta en 3 meses**, ampliable una vez otros 3 con
+  motivo. Avisa a las personas responsables antes de que venzan.
+- El contenido y los mensajes se guardan **cifrados**, separados del resto de datos, y el **libro-registro** recoge lo
+  hecho con cada comunicación sin su contenido.
+- **Conservación**: si a los 3 meses no se han iniciado actuaciones (no pasó a «en investigación» o se inadmitió), el
+  contenido se suprime solo y queda la entrada del registro. Nada se guarda más de 10 años.
+
+Lo que le corresponde a la empresa y no hace HR-Core: que el órgano de administración designe a la persona responsable
+del sistema y lo **comunique a la Autoridad Independiente de Protección del Informante** (o a la autonómica), aprobar la
+política del sistema y publicarla. Consulta con tu asesoría. Si tu servidor guarda registros de acceso (nginx, Caddy),
+no registres las IP de las rutas `/api/v1/whistleblowing/` para no romper el anonimato.
+
 También desde la app: **Ubicaciones** (centros de trabajo con su radio en el mapa y su cartel QR), **Equipo**
 (personas, perfiles y departamentos) y **Horario** (cuadrantes y turnos rotativos).
 

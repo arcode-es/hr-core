@@ -34,6 +34,7 @@ import { Sheet } from '../ui/Sheet';
 import { Spinner } from '../ui/Spinner';
 import { selectClass, Switch, textareaClass } from '../ui/Switch';
 import { formatRange } from './Absences';
+import { WhistleblowingSettings } from './WhistleblowingSettings';
 
 const ZONES = [
   'Europe/Madrid',
@@ -563,6 +564,7 @@ export function Company() {
       <LogoManager hasLogo={data.hasLogo} />
       <HolidaysManager />
       <KiosksManager />
+      <WhistleblowingSettings />
     </div>
   );
 }

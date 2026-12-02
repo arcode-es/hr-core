@@ -13,7 +13,8 @@ COPY apps/api apps/api
 RUN pnpm --filter @hr/shared build && pnpm --filter @hr/api build
 
 FROM node:22-alpine AS runtime
-RUN apk add --no-cache openssl
+# Tesseract lee los tickets en el propio servidor (OCR_PROVIDER=tesseract), en español e inglés.
+RUN apk add --no-cache openssl tesseract-ocr tesseract-ocr-data-spa tesseract-ocr-data-eng
 # Versión publicada (la pasa el flujo de imágenes al etiquetar); la muestra /api/v1/health.
 ARG APP_VERSION=dev
 ENV NODE_ENV=production APP_VERSION=$APP_VERSION

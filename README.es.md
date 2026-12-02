@@ -33,12 +33,14 @@ Se instala con Docker en un servidor tuyo: **los datos de tu plantilla no salen 
   con aprobación, disponibilidad y bolsa de horas (ordinarias, extra, nocturnas y de desplazamiento), con calendario
   iCal para el móvil de cada persona.
 - **Ausencias:** vacaciones, asuntos propios, bajas y permisos con aprobación, calendario del equipo y festivos.
-- **Gastos:** foto del ticket, kilometraje, aprobación y liquidación, imputados a cada obra.
+- **Gastos:** foto del ticket leída en tu propio servidor (importe, IVA, fecha y comercio), kilometraje, aprobación y liquidación, imputados a cada obra.
 - **Documentos:** contratos y comunicados con firma en el móvil, reparto de nóminas desde un solo PDF y registro de
   jornada mensual para firmar, y formación y certificados (reconocimientos médicos, PRL, carnés) con aviso antes de
   que caduquen.
 - **Gestión:** validación de jornadas, alertas de jornada y descanso, coste por obra, informes en PDF, Excel y CSV y
   archivo mensual para la gestoría.
+- **Canal de denuncias** (Ley 2/2023): comunicaciones anónimas con código de seguimiento, plazos, contenido cifrado y
+  libro-registro, gestionadas solo por las personas responsables.
 - **Empresa y privacidad:** marca propia, departamentos, perfiles (empleado, responsable, administración e
   inspección), aviso de geolocalización, plazos de conservación y exportación de datos personales.
 - **App instalable** en Android, iPhone, tableta y ordenador, con avisos en el móvil. En español e inglés.

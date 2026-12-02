@@ -14,7 +14,7 @@ export function More() {
   const ws = useWorkspace();
   const role = ws.kind === 'organization' ? ws.role : null;
   const pending = usePendingReviews().data?.length ?? 0;
-  const items = [NAV.absences, NAV.documents, NAV.reports, NAV.timesheets, NAV.alerts, NAV.team, NAV.sites, NAV.locations, NAV.company, NAV.settings].filter((i) => visible(i, role));
+  const items = [NAV.absences, NAV.documents, NAV.credentials, NAV.reports, NAV.whistleblowing, NAV.timesheets, NAV.alerts, NAV.team, NAV.sites, NAV.locations, NAV.company, NAV.channel, NAV.settings].filter((i) => visible(i, role, ws));
 
   return (
     <div className="animate-page">

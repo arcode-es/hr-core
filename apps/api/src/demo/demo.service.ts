@@ -1,3 +1,4 @@
+import { WhistleblowingService } from '../whistleblowing/whistleblowing.service';
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DEFAULT_ORGANIZATION_SETTINGS, type ExpenseInput, resolveSettings, type Role } from '@hr/shared';
@@ -112,6 +113,7 @@ export class DemoService implements OnModuleInit, OnApplicationBootstrap {
     private readonly documents: DocumentsService,
     private readonly absences: AbsencesService,
     private readonly documentJobs: DocumentJobsService,
+    private readonly whistleblowing: WhistleblowingService,
     config: ConfigService<Env, true>,
   ) {
     this.password = config.get('DEMO_PASSWORD', { infer: true });
@@ -221,6 +223,7 @@ export class DemoService implements OnModuleInit, OnApplicationBootstrap {
           geoNoticeText: 'La ubicación de los fichajes solo la consultan el jefe de obra y Administración, y únicamente para comprobar la asistencia a cada obra.',
           monthlyTimesheet: { enabled: true, day: 3, requireSignature: true },
           overtimeSurchargePct: 25,
+          whistleblowingEnabled: true,
         },
       },
     });
@@ -502,6 +505,15 @@ export class DemoService implements OnModuleInit, OnApplicationBootstrap {
         resolvedById: users.manager.id,
       },
     });
+
+    // ── Canal de denuncias: activo, gestionado por Administración, con una comunicación de ejemplo ──
+    await this.prisma.membership.updateMany({ where: { organizationId: org.id, userId: users.admin.id }, data: { whistleblowingManager: true } });
+    await this.whistleblowing.seedDemo(
+      org.id,
+      { category: 'SAFETY', description: 'En la obra de la calle Colón el andamio de la fachada norte no tiene barandilla en el tercer nivel desde hace dos semanas. Se ha avisado de palabra al encargado y sigue igual.', anonymous: true },
+      at(addDays(today, -3), '21:14'),
+      'Hemos recibido tu comunicación. La persona responsable del canal la revisará con confidencialidad y te responderá aquí en un plazo máximo de tres meses.',
+    );
 
     // ── Formación y certificados: uno caducado, otro a punto y el resto al día ──
     const credential = (person: Person, kind: 'MEDICAL_CHECK' | 'SAFETY_TRAINING' | 'MACHINERY_LICENSE' | 'DRIVING_LICENSE', name: string, issued: number, expires: number | null) => ({
