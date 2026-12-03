@@ -4,6 +4,17 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Sin publicar] / [Unreleased]
 
+## [1.2.1] - 2026-12-03
+
+### Cambiado / Changed
+
+- **Manuales de la 1.2** en español e inglés, con capturas nuevas: cambios de turno y disponibilidad, calendario en el móvil, lectura de tickets, formación y certificados, canal de denuncias y doble factor. / **1.2 user guides** in Spanish and English, with new screenshots: shift swaps and availability, phone calendar, receipt reading, training and certificates, whistleblowing channel and two-factor authentication.
+- nginx 1.31 en la imagen web y dependencias al día. / nginx 1.31 in the web image and up-to-date dependencies.
+
+### Corregido / Fixed
+
+- Dos pruebas de navegador que fallaban el día 1 de cada mes. / Two browser tests that failed on the 1st of every month.
+
 ## [1.2.0] - 2026-12-02
 
 Más seguro y más cómodo: doble factor, canal de denuncias, formación con caducidad, cambios de turno, calendario y lectura de tickets en el propio servidor. / Safer and easier: two-factor authentication, a whistleblowing channel, training expiry, shift swaps, a calendar feed and receipt reading on your own server.
