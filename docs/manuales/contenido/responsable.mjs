@@ -83,6 +83,17 @@ ${pasos(
   `Pulsa ${b('Crear los turnos en borrador')}, revísalos en el cuadrante y publícalos como siempre.`,
 )}
 ${pantalla('d-rotativos-aplicar', 'Aplicar un patrón rotativo a varias personas')}
+
+<h3>Cambios de turno y disponibilidad</h3>
+<p>Cualquier persona puede proponer a un compañero que se quede su turno o que se lo cambie (capítulo {{cap:horario}}). Cuando el compañero acepta, el cambio aparece arriba del cuadrante para que lo apruebes:</p>
+${pantalla('d-cambios-aprobar', 'Cambios de turno que esperan tu aprobación')}
+${lista(
+  `${b('Aprobar')}: los turnos cambian de persona y el cuadrante se actualiza solo. Los dos reciben un aviso.`,
+  `${b('No aprobar')}: todo sigue igual y se les avisa.`,
+  'Antes de aplicarlo, HR-Core comprueba que los turnos no han cambiado y que nadie queda con dos turnos a la vez. Si no se cumple, el cambio queda como «ya no es posible».',
+  'Aprueba quien supervisa a los dos; nunca alguien que participe en el cambio.',
+)}
+<p>Cuando alguien marca que <strong>no está disponible</strong> un día o unas horas, lo verás en su casilla del cuadrante («No disponible · 16:00–20:00»). Si le asignas un turno encima, el formulario te avisa, pero no lo impide: decides tú.</p>
 `,
   },
   {
@@ -196,6 +207,56 @@ ${recorte('d-empresa-registro', 'El envío automático del registro mensual')}
 `,
   },
   {
+    id: 'formacion-gestion',
+    title: 'Formación, certificados y caducidades',
+    lead: 'Reconocimientos médicos, cursos de prevención y carnés de tu gente, con aviso antes de que caduquen.',
+    html: `
+<p>En <strong>Formación</strong> ves de un vistazo quién está al día: cuántos certificados están <strong>caducados</strong>, cuántos <strong>caducan pronto</strong> (30 días o menos) y cuántos están <strong>al día</strong>. Filtra por estado o por persona.</p>
+${pantalla('d-formacion', 'Formación y certificados del equipo')}
+<h3>Registrar un certificado</h3>
+${pasos(
+  `Pulsa ${b('Registrar')}.`,
+  'Elige la <strong>persona</strong> y el <strong>tipo</strong>: reconocimiento médico, prevención de riesgos, carné de maquinaria, carné de conducir u otro.',
+  'Ponle un <strong>nombre</strong> claro (por ejemplo, «PRL 20 h construcción» o «Carretilla elevadora»), la fecha de expedición y la de <strong>caducidad</strong>. Si no caduca, deja la fecha en blanco.',
+  'Adjunta el <strong>justificante</strong> en PDF o imagen, si lo tienes, y guarda.',
+)}
+${pantalla('d-formacion-registrar', 'Registrar formación o un certificado')}
+<h3>Renovar y avisos</h3>
+${lista(
+  `${b('Renovar')} registra el nuevo con sus fechas: el anterior deja de contar y de avisar, y queda en el historial.`,
+  'HR-Core avisa a la persona y a quien la supervisa <strong>30 días</strong> antes, <strong>7 días</strong> antes y el día que caduca. Si cambias la fecha, los avisos empiezan de nuevo.',
+  'Cada persona ve los suyos en su móvil; no puede registrarlos ella.',
+)}
+`,
+  },
+  {
+    id: 'canal-gestion',
+    title: 'Canal de denuncias',
+    lead: 'El sistema interno de información de la Ley 2/2023: solo para las personas responsables del canal.',
+    html: `
+<p>Las empresas de 50 o más personas deben tener un canal para comunicar infracciones de forma confidencial o anónima. Administración lo activa en <strong>Empresa › Canal de denuncias</strong> y designa a las <strong>personas responsables</strong>. Solo ellas ven el apartado <strong>Denuncias recibidas</strong> y leen las comunicaciones; administración, por serlo, no.</p>
+${recorte('d-empresa-canal', 'Activar el canal y designar responsables')}
+<h3>Gestionar una comunicación</h3>
+${pantalla('d-canal', 'Las comunicaciones recibidas, con sus plazos')}
+${pasos(
+  `${b('Acusar recibo')} en los <strong>7 días</strong> siguientes. La persona informante recibe un mensaje automático.`,
+  `${b('Iniciar investigación')} cuando empieces a actuar.`,
+  'Escribe a la persona informante desde la misma pantalla: lee tus mensajes con su código y puede responderte.',
+  `${b('Cerrar')} con el resultado (fundada, no confirmada, inadmitida o remitida a la autoridad) y, si quieres, una respuesta final. Hay que responder en un máximo de <strong>3 meses</strong>; en casos de especial complejidad, ${b('Ampliar plazo 3 meses')} una vez, con el motivo.`,
+)}
+${pantalla('d-canal-detalle', 'Una comunicación: contenido, estado y mensajes')}
+<p>Recibirás avisos cuando llegue una comunicación o un mensaje, y antes de que venzan el acuse y la respuesta. Los avisos y los correos no incluyen el contenido.</p>
+<h3>Libro-registro y conservación</h3>
+<p>La pestaña <strong>Libro-registro</strong> recoge lo hecho con cada comunicación (recibida, acuse, mensajes, investigación, ampliación, cierre), sin su contenido.</p>
+${pantalla('d-canal-registro', 'El libro-registro')}
+${lista(
+  'El contenido y los mensajes se guardan cifrados y separados del resto de datos.',
+  'Si a los <strong>3 meses</strong> de recibirla no se han iniciado actuaciones, el contenido se suprime solo y queda la entrada del registro. Nada se conserva más de 10 años.',
+)}
+${nota('HR-Core te da la herramienta. A la empresa le corresponde que su órgano de administración designe a la persona responsable del sistema, comunicarlo a la Autoridad Independiente de Protección del Informante y aprobar y publicar la política del sistema. Consúltalo con tu asesoría.', 'ojo')}
+`,
+  },
+  {
     id: 'equipo',
     title: 'Equipo, altas e invitaciones',
     lead: 'Dar de alta a la plantilla, de una en una o toda a la vez, y organizarla por departamentos.',
@@ -229,6 +290,7 @@ ${lista(
   '<strong>Condiciones</strong>: días de vacaciones, jornada anual y horas semanales, si son distintas de las generales, y <strong>coste por hora</strong>, que alimenta el informe de coste por obra.',
   `<strong>Quiosco</strong>: ${b('Tarjeta del quiosco (PDF)')} genera su tarjeta para identificarse en la tablet (al generar una nueva, la anterior deja de valer) y ${b('Borrar su PIN')} le permite elegir otro si lo ha olvidado.`,
   `${b('Desactivar acceso')} cuando deja la empresa: ya no puede entrar, y su registro de jornada se conserva.`,
+  `${b('Quitar el doble factor')} <small>(Administración)</small>, si ha perdido el móvil y sus códigos de recuperación. Se le avisa por correo y puede volver a configurarlo. Si también trabaja en otra empresa, se hace desde el servidor.`,
 )}
 ${pantalla('d-miembro', 'Gestionar miembro')}
 
@@ -295,6 +357,7 @@ ${tabla(
   ],
 )}
 ${pantalla('d-informes', 'Los informes del mes')}
+<p>Los informes salen en el <strong>idioma en que estés usando la app</strong>: en español o en inglés.</p>
 ${nota('Solo se incluyen las jornadas aprobadas, y los informes se generan en el momento con los datos actuales. El perfil <strong>Inspección</strong> puede consultar y descargar estos registros sin poder cambiar nada.')}
 
 <h3>El archivo para la gestoría <small>(Administración)</small></h3>
@@ -327,6 +390,7 @@ ${lista(
   '<strong>Margen de puntualidad</strong>, en minutos.',
 )}
 ${recorte('d-empresa-jornada', 'Las reglas de la jornada y del fichaje')}
+<p>En el mismo apartado, <strong>Exigir doble factor a administración y responsables</strong> obliga a quien tenga esos perfiles a configurar una app de códigos (capítulo {{cap:ajustes}}) antes de seguir usando HR-Core en esta empresa.</p>
 
 <h3>Privacidad y desconexión</h3>
 ${lista(
@@ -347,6 +411,7 @@ ${tabla(
     ['Gastos (precio por kilómetro)', 'Capítulo {{cap:gastos-gestion}}'],
     ['Calendario laboral, vacaciones y festivos', 'Capítulo {{cap:ausencias-gestion}}'],
     ['Quioscos de fichaje', 'Capítulo {{cap:ubicaciones}}'],
+    ['Canal de denuncias', 'Capítulo {{cap:canal-gestion}}'],
   ],
 )}
 `,

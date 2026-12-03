@@ -144,6 +144,28 @@ ${lista(
   'At the top you always see your holiday balance for the year: total days, days taken and days awaiting approval.',
   'At the bottom of the page are the <strong>upcoming public holidays</strong> for your workplace.',
 )}
+
+<h3>Swapping a shift with a colleague</h3>
+<p>If you can't work a shift, you can ask a colleague to take it or to swap it for one of theirs.</p>
+${pasos(
+  'In <strong>Schedule</strong>, tap the shift you want to change (it must be published and not started yet).',
+  'Choose the <strong>colleague</strong>. The list tells you who already works at that time.',
+  'Choose what you propose: <strong>give them the shift</strong> or <strong>swap it for one of theirs</strong> that week or the next.',
+  `Add a message if you like and tap ${b(ui('Enviar propuesta'))}.`,
+)}
+${movil(['m-cambio-turno', 'Proposing a swap'], ['m-cambios', 'Your shift swaps and their status'])}
+<p>Your colleague gets a notification and <strong>accepts</strong> or declines. Then <strong>your manager approves it</strong>, and both schedules update by themselves. While it is pending you can withdraw it with ${b(ui('Retirar'))}. If the shift changes or starts in the meantime, the proposal is no longer valid.</p>
+
+<h3>When you can't work</h3>
+<p>In <strong>Schedule › ${ui('Cuándo no puedo')}</strong> you mark the days, or the hours of a day, when you are not available: a class, an appointment… Tap ${b(ui('Marcar'))}, choose the day and, if it is not the whole day, from and to what time. Your manager will see it on the rota while planning.</p>
+${movil(['m-disponibilidad', "Marking when you can't work"], ['m-disponibilidad-lista', 'What you have marked'])}
+${nota('Marking that you can\'t work is not a time-off request: it is a heads-up for whoever plans the rota. For holidays, leave or sick leave, request time off.')}
+
+<h3>Your schedule in your phone calendar</h3>
+<p>In <strong>Settings › ${ui('Calendario')}</strong> tap ${b(ui('Activar el calendario'))} and then your calendar's button: <strong>Google Calendar</strong>, <strong>Outlook</strong> or <strong>${ui('iPhone, iPad o Mac')}</strong>. Your published shifts and your time off will appear there and update by themselves. For other calendars, copy the address and paste it under "Add calendar from URL".</p>
+${recorte('m-ajustes-calendario', 'The calendar, in Settings', 'estrecho')}
+${nota('It cannot be turned on in the demo: the test accounts are shared by everyone.', 'demo')}
+${nota('The address is private: anyone with it can see your shifts and time off. If you think someone has seen it, tap "Generate a new address" and the old one stops working.', 'ojo')}
 `,
   },
   {
@@ -154,11 +176,12 @@ ${lista(
 <h3>Recording an expense</h3>
 ${pasos(
   `Go to <strong>${ui('Gastos')}</strong> and tap ${b(ui('Añadir gasto'))}.`,
-  'Take a photo of the receipt and enter the amount, the date and the shop.',
+  'Take a photo of the receipt. The app reads it and suggests the <strong>amount</strong>, the <strong>VAT</strong>, the <strong>date</strong> and the <strong>shop</strong>: check them and fix anything that is wrong.',
   'Choose the <strong>category</strong>: meals, fuel, tolls or parking, accommodation, materials, mileage or other, plus any your company has added.',
   'Say how you paid: out of your own pocket (it will be reimbursed) or with a company card.',
   'If you like, link it to a site or workplace, and save it.',
 )}
+${nota('The receipt is read on your company\'s own server: the photo is not sent to any outside service. Anything that cannot be read clearly is left blank for you to fill in; with crumpled or badly lit receipts, always check the amount.', 'truco')}
 <p>No receipt? Use ${b(ui('Sin ticket'))} and fill in the details by hand. For <strong>mileage</strong> you only enter the kilometres: the amount is calculated with your company's rate per kilometre.</p>
 ${movil(['m-gastos', 'Your expenses for the month'], ['m-gasto-nuevo', 'A new expense'], ['m-gasto-rechazado', 'A rejected expense, with the reason'])}
 
@@ -215,6 +238,50 @@ ${movil(['m-nomina', 'This month\'s payslip'])}
 `,
   },
   {
+    id: 'formacion',
+    title: 'Training and certificates',
+    lead: 'Your medical check-up, your health and safety courses and your licences, and when they expire.',
+    html: `
+<p>In <strong>${ui('Formación')}</strong> (on your phone, under <strong>${ui('Más')}</strong>) you see what the company has on record for you: medical check-ups, health and safety training, machinery or driving licences… Each with its expiry date and status.</p>
+${tabla(
+  ['Status', 'What it means'],
+  [
+    [ui('Al día'), 'Valid.'],
+    [ui('Caduca pronto'), 'Expires in 30 days or less: time to renew it.'],
+    [ui('Caducado'), 'No longer valid. Talk to your manager.'],
+    [ui('Sin caducidad'), 'It does not expire.'],
+  ],
+)}
+${movil(['m-formacion', 'Your training and certificates'])}
+<p>You get a reminder <strong>30 days</strong> before it expires, another <strong>7 days</strong> before and another on the day; so does your manager. If there is proof attached, open it with ${b(ui('Justificante'))}.</p>
+${nota('The company records them. If you have renewed a course or a licence, give the proof to your manager so they can update it.')}
+`,
+  },
+  {
+    id: 'canal',
+    title: 'Whistleblowing channel',
+    lead: 'To report wrongdoing confidentially, also anonymously.',
+    html: `
+<p>If your company has turned it on, you find it in the menu as <strong>${ui('Canal de denuncias')}</strong> (on your phone, under <strong>${ui('Más')}</strong>). It is a separate page that <strong>does not use your session</strong>: what you send is not linked to your account. It can also be opened without an account, from the address the company publishes.</p>
+${movil(['m-canal', 'The channel and its guarantees'], ['m-canal-enviar', 'Sending a report'], ['m-canal-consultar', 'Checking with your code'])}
+<h3>Sending a report</h3>
+${pasos(
+  'Choose <strong>what it is about</strong>: harassment, fraud, health and safety, discrimination, data protection, environment or other wrongdoing.',
+  'Explain <strong>what happened</strong> in as much detail as you can: what, when, where and who.',
+  'Leave it <strong>anonymous</strong>, or untick the box and give your name and how to contact you.',
+  `Tap ${b(ui('Enviar comunicación'))}.`,
+)}
+<p>When you send it you get a <strong>tracking code</strong>. Save it: it is not shown again and cannot be recovered. With it, under ${b(ui('Consultar con mi código'))}, you see the status and deadlines, read what the person in charge replies and add information, without identifying yourself.</p>
+${lista(
+  'You will get an <strong>acknowledgement within 7 days</strong> and a <strong>response within 3 months</strong> at most.',
+  'Only the person in charge of the channel appointed by the company reads the reports.',
+  'Your IP, browser and account are not stored.',
+  'The law forbids any retaliation against anyone reporting in good faith. You can also contact the Independent Whistleblower Protection Authority.',
+)}
+${nota('In the demo the channel does not accept new reports, because anyone could read them.', 'demo')}
+`,
+  },
+  {
     id: 'ajustes',
     title: 'Your settings, your privacy and your data',
     lead: 'Your kiosk PIN, how you want to be notified and control over your information.',
@@ -235,6 +302,17 @@ ${recorte('m-ajustes-pin', 'Your PIN is personal: nobody else knows it, not even
 <p>Under <strong>Email notifications</strong> you decide what you also want in your inbox, by group: documents, replies to your requests, schedule changes and working-time alerts. Untick what you do not need; in-app notifications keep arriving.</p>
 ${nota('The demo does not send email, so this section does not appear there. In a real installation you will find it in Settings, below Notifications.', 'demo')}
 <p>If your company has set <strong>right-to-disconnect hours</strong>, you will not get notifications on your phone outside working hours: they wait for you in the app.</p>
+
+<h3>Two-factor authentication</h3>
+<p>In <strong>${ui('Seguridad')}</strong> you can add a second step when signing in: besides your password, a 6-digit code from an app such as Google Authenticator, Microsoft Authenticator or Aegis.</p>
+${pasos(
+  `Tap ${b(ui('Activar el doble factor'))} and scan the QR code with the app (or type the key shown below it).`,
+  `Enter the 6-digit code the app shows and tap ${b(ui('Confirmar y activar'))}.`,
+  'Save the <strong>10 recovery codes</strong>: each one works once to sign in if you lose your phone.',
+)}
+${recorte('m-ajustes-seguridad', 'Two-factor authentication, in Settings', 'estrecho')}
+<p>Your company can require it for admins and managers. If you lose your phone and your codes, an admin can remove it.</p>
+${nota('It cannot be turned on in the demo: the test accounts are shared by everyone.', 'demo')}
 
 <h3>Password and sessions</h3>
 <p>Change your password under <strong>Password</strong>. Under <strong>${ui('Sesiones abiertas')}</strong> you see the devices where your account is signed in; if you do not recognise one, sign it out from there.</p>
