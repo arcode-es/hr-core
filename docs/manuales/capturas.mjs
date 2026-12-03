@@ -451,7 +451,7 @@ await step('cuadrante', async () => {
   const now = new Date();
   // Un día sin turno de la semana que se ve (de lunes a domingo): el sábado, o el propio domingo.
   const saturday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (now.getDay() === 0 ? 0 : 6 - now.getDay()));
-  await d.getByRole('button', { name: t(`Añadir turno a Ana Vidal Torres el día ${saturday.getDate()}`) }).click({ force: true });
+  await d.getByRole('button', { name: t(`Añadir turno a Ana Vidal Torres el día ${saturday.getDate()}`), exact: true }).click({ force: true });
   await d.getByLabel(t('Nota para el empleado')).fill('Traer el arnés');
   await shot(d, 'd-turno-nuevo');
   await closeDialog(d);
