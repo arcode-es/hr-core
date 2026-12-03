@@ -13,7 +13,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ### Corregido / Fixed
 
-- Dos pruebas de navegador que fallaban el día 1 de cada mes. / Two browser tests that failed on the 1st of every month.
+- Pruebas de navegador que fallaban los primeros días de cada mes. / Browser tests that failed in the first days of every month.
 
 ## [1.2.0] - 2026-12-02
 

@@ -7,7 +7,7 @@ test('cuadrante: crear, solape, publicar, copiar semana, agenda del empleado y b
 
   await d.goto('/schedule');
   // Turno de hoy para Luis, de 00:00 a 23:59 para que esté «en curso» a cualquier hora del test.
-  await d.getByRole('button', { name: `Añadir turno a Luis Peña Soler el día ${today}` }).click({ force: true });
+  await d.getByRole('button', { name: `Añadir turno a Luis Peña Soler el día ${today}`, exact: true }).click({ force: true });
   await d.getByLabel('Inicio', { exact: true }).fill('00:00');
   await d.getByLabel('Fin', { exact: true }).fill('23:59');
   await d.getByLabel('Pausa prevista').selectOption('0');
@@ -16,7 +16,7 @@ test('cuadrante: crear, solape, publicar, copiar semana, agenda del empleado y b
   await expect(d.getByText('Turno creado como borrador')).toBeVisible();
 
   // Un segundo turno que se solapa se rechaza.
-  await d.getByRole('button', { name: `Añadir turno a Luis Peña Soler el día ${today}` }).click({ force: true });
+  await d.getByRole('button', { name: `Añadir turno a Luis Peña Soler el día ${today}`, exact: true }).click({ force: true });
   await d.getByRole('button', { name: 'Crear turno' }).click();
   await expect(d.getByText('Ese horario se solapa con otro ya existente.')).toBeVisible();
   await d.getByRole('button', { name: 'Cerrar' }).click();
