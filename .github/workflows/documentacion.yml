@@ -31,7 +31,7 @@ jobs:
           mkdocs build --strict -f docs/web/es.yml
           mkdocs build --strict -f docs/web/en.yml
           cp docs/web/index.html sitio/index.html
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: sitio
 
