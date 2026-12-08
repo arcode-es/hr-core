@@ -18,5 +18,6 @@ nav:
   - Gestionar: gestionar.md
   - Opciones avanzadas: avanzado.md
   - Problemas frecuentes: problemas.md
+  - API pública: api.md
   - Construir sobre HR-Core: construir.md
   - Desarrollo y arquitectura: desarrollo.md

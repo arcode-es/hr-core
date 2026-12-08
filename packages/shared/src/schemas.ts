@@ -1666,3 +1666,47 @@ export interface WhistleblowingEventDto {
   detail: Record<string, unknown>;
   createdAt: string;
 }
+
+// --- API pública: claves por empresa ---
+
+export const API_KEY_ACCESS = ['READ', 'FULL'] as const;
+export type ApiKeyAccessId = (typeof API_KEY_ACCESS)[number];
+export const API_KEY_EXPIRY_DAYS = [30, 90, 365] as const;
+/** Claves activas como mucho por empresa. */
+export const MAX_API_KEYS = 20;
+
+export const createApiKeySchema = z
+  .object({
+    name: z.string().trim().min(1).max(80),
+    access: z.enum(API_KEY_ACCESS),
+    /** Sin indicar = no caduca. */
+    expiresInDays: z
+      .number()
+      .int()
+      .refine((d) => (API_KEY_EXPIRY_DAYS as readonly number[]).includes(d))
+      .optional(),
+  })
+  .strict();
+export type CreateApiKeyInput = z.infer<typeof createApiKeySchema>;
+
+/** ACTIVE · REVOKED · EXPIRED · ORPHANED (quien la creó ya no administra la empresa). */
+export type ApiKeyStatus = 'ACTIVE' | 'REVOKED' | 'EXPIRED' | 'ORPHANED';
+
+export interface ApiKeyDto {
+  id: string;
+  name: string;
+  access: ApiKeyAccessId;
+  prefix: string;
+  createdBy: { id: string; fullName: string };
+  createdAt: string;
+  lastUsedAt: string | null;
+  expiresAt: string | null;
+  revokedAt: string | null;
+  status: ApiKeyStatus;
+}
+
+/** Respuesta al crear: la clave completa solo se devuelve esta vez. */
+export interface CreatedApiKeyDto {
+  key: ApiKeyDto;
+  token: string;
+}

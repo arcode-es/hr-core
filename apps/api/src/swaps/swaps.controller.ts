@@ -13,12 +13,13 @@ import {
   unavailabilitySchema,
 } from '@hr/shared';
 import { z } from 'zod';
-import { AuthUser, CurrentUser, CurrentWorkspace, WorkspaceContext } from '../common/context';
+import { AuthUser, CurrentUser, CurrentWorkspace, WorkspaceContext, ApiKeyAllowed } from '../common/context';
 import { ZodPipe } from '../common/zod.pipe';
 import { AvailabilityService } from './availability.service';
 import { SwapsService } from './swaps.service';
 
 /** Cambio de turnos entre compañeros, con aceptación del compañero y aprobación de quien supervisa. */
+@ApiKeyAllowed()
 @Controller('shift-swaps')
 export class SwapsController {
   constructor(private readonly swaps: SwapsService) {}

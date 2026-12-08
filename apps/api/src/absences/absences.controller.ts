@@ -16,7 +16,7 @@ import {
   yearQuerySchema,
 } from '@hr/shared';
 import type { z } from 'zod';
-import { AuthUser, CurrentUser, CurrentWorkspace, Roles, WorkspaceContext } from '../common/context';
+import { AuthUser, CurrentUser, CurrentWorkspace, Roles, WorkspaceContext, ApiKeyAllowed } from '../common/context';
 import { ZodPipe } from '../common/zod.pipe';
 import { AbsencesService } from './absences.service';
 import { HolidaysService } from './holidays.service';
@@ -26,6 +26,7 @@ const orgId = (ws: WorkspaceContext): string => {
   return ws.organizationId;
 };
 
+@ApiKeyAllowed()
 @Controller()
 export class AbsencesController {
   constructor(

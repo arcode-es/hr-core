@@ -4,6 +4,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Sin publicar] / [Unreleased]
 
+### Añadido / Added
+
+- **API pública** con claves por empresa (solo lectura o completas, con caducidad opcional y límite de peticiones por clave) y documento **OpenAPI** en `/api/v1/openapi.json` y en la web de documentación. Se gestionan en Empresa → API ([#18](https://github.com/arcode-es/hr-core/issues/18)). / **Public API** with per-company keys (read-only or full, optional expiry and per-key rate limit) and an **OpenAPI** document at `/api/v1/openapi.json` and on the docs site. Managed in Company → API.
+
 ## [1.2.1] - 2026-12-03
 
 ### Cambiado / Changed

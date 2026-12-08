@@ -18,5 +18,6 @@ nav:
   - Manage: manage.md
   - Advanced options: advanced.md
   - Troubleshooting: troubleshooting.md
+  - Public API: api.md
   - Build on HR-Core: build-on.md
   - Development and architecture: development.md

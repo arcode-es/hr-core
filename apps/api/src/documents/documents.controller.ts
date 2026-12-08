@@ -16,7 +16,7 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { DocumentDto, MAX_DOCUMENT_BYTES, monthSchema, type PayrollAnalysis, type PayrollSendInput, payrollSendSchema, sendDocumentSchema, SignDocumentInput, signDocumentSchema, type TimesheetsSent } from '@hr/shared';
 import type { Response } from 'express';
-import { AuthUser, CurrentUser, CurrentWorkspace, Meta, RequestMeta, Roles, WorkspaceContext } from '../common/context';
+import { AuthUser, CurrentUser, CurrentWorkspace, Meta, RequestMeta, Roles, WorkspaceContext, ApiKeyAllowed, NoApiKey } from '../common/context';
 import { ZodPipe } from '../common/zod.pipe';
 import { DocumentJobsService } from './document-jobs.service';
 import { DocumentsService } from './documents.service';
@@ -25,6 +25,7 @@ import { PayrollService } from './payroll.service';
 /** Un PDF de nóminas de toda la plantilla puede ser grande. */
 const MAX_PAYROLL_BYTES = 40 * 1024 * 1024;
 
+@ApiKeyAllowed()
 @Controller('documents')
 export class DocumentsController {
   constructor(
@@ -135,12 +136,14 @@ export class DocumentsController {
       .send(file.body);
   }
 
+  @NoApiKey()
   @Post(':id/acknowledge')
   @HttpCode(200)
   acknowledge(@CurrentUser() user: AuthUser, @CurrentWorkspace() ws: WorkspaceContext, @Param('id', ParseUUIDPipe) id: string): Promise<DocumentDto> {
     return this.documents.acknowledge(user.id, ws, id);
   }
 
+  @NoApiKey()
   @Post(':id/sign')
   @HttpCode(200)
   sign(

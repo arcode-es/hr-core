@@ -13,10 +13,11 @@ import {
   UpdateLocationInput,
   updateLocationSchema,
 } from '@hr/shared';
-import { AuthUser, CurrentUser, CurrentWorkspace, WorkspaceContext } from '../common/context';
+import { AuthUser, CurrentUser, CurrentWorkspace, WorkspaceContext, ApiKeyAllowed } from '../common/context';
 import { ZodPipe } from '../common/zod.pipe';
 import { LocationsService } from './locations.service';
 
+@ApiKeyAllowed()
 @Controller('locations')
 export class LocationsController {
   private readonly appUrl: string;

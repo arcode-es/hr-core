@@ -1,8 +1,12 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_GUARD, DiscoveryModule } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { ApiKeysController } from './api-keys/api-keys.controller';
+import { AppThrottlerGuard, isApiKeyRequest } from './common/throttler.guard';
+import { OpenApiController } from './openapi/openapi.controller';
+import { OpenApiService } from './openapi/openapi.service';
 import { AbsencesController } from './absences/absences.controller';
 import { AbsencesService } from './absences/absences.service';
 import { HolidaysProvider, NagerHolidaysProvider } from './absences/holidays.provider';
@@ -72,7 +76,11 @@ import { TimeService } from './time/time.service';
     }),
     ThrottlerModule.forRootAsync({
       inject: [ConfigService],
-      useFactory: (config: ConfigService<Env, true>) => [{ ttl: 60_000, limit: config.get('RATE_LIMIT_PER_MINUTE', { infer: true }) }],
+      useFactory: (config: ConfigService<Env, true>) => {
+        const perIp = config.get('RATE_LIMIT_PER_MINUTE', { infer: true });
+        const perKey = config.get('API_KEY_RATE_LIMIT_PER_MINUTE', { infer: true });
+        return [{ ttl: 60_000, limit: (ctx) => (isApiKeyRequest(ctx) ? perKey : perIp) }];
+      },
     }),
     DeploymentModule,
     PrismaModule,
@@ -84,8 +92,9 @@ import { TimeService } from './time/time.service';
     MailModule,
     AuthModule,
     JwtModule.register({}),
+    DiscoveryModule,
   ],
-  controllers: [HealthController, MetaController, AccountController, OrganizationsController, LocationsController, GeoController, TimeController, ShiftsController, ExpensesController, DocumentsController, ReportsController, DashboardController, PrivacyController, AbsencesController, KioskController, AlertsController, ShiftPatternsController, CalendarController, CredentialsController, SwapsController, AvailabilityController, WhistleblowingController],
-  providers: [OrganizationsService, DepartmentsService, LocationsService, GeoService, TimeService, CorrectionsService, ShiftsService, ShiftPatternsService, HoursService, ExpensesService, DocumentsService, DocumentJobsService, PayrollService, ReportsService, ManagementReportsService, DemoService, InstallService, PrivacyService, AbsencesService, HolidaysService, KioskService, AlertsService, CalendarService, CredentialsService, SwapsService, AvailabilityService, WhistleblowingService, { provide: HolidaysProvider, useClass: NagerHolidaysProvider }, { provide: APP_GUARD, useClass: ThrottlerGuard }],
+  controllers: [HealthController, MetaController, AccountController, OrganizationsController, LocationsController, GeoController, TimeController, ShiftsController, ExpensesController, DocumentsController, ReportsController, DashboardController, PrivacyController, AbsencesController, KioskController, AlertsController, ShiftPatternsController, CalendarController, CredentialsController, SwapsController, AvailabilityController, WhistleblowingController, ApiKeysController, OpenApiController],
+  providers: [OrganizationsService, DepartmentsService, LocationsService, GeoService, TimeService, CorrectionsService, ShiftsService, ShiftPatternsService, HoursService, ExpensesService, DocumentsService, DocumentJobsService, PayrollService, ReportsService, ManagementReportsService, DemoService, InstallService, PrivacyService, AbsencesService, HolidaysService, KioskService, AlertsService, CalendarService, CredentialsService, SwapsService, AvailabilityService, WhistleblowingService, { provide: HolidaysProvider, useClass: NagerHolidaysProvider }, OpenApiService, { provide: APP_GUARD, useClass: AppThrottlerGuard }],
 })
 export class AppModule {}

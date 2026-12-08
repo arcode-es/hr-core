@@ -25,7 +25,7 @@ import {
   updateMemberSchema,
   WorkspaceSummary,
 } from '@hr/shared';
-import { AuthUser, CurrentUser, CurrentWorkspace, Public, Roles, WorkspaceContext, AllowReadOnly, AllowWithoutMfa } from '../common/context';
+import { AuthUser, CurrentUser, CurrentWorkspace, Public, Roles, WorkspaceContext, AllowReadOnly, AllowWithoutMfa, ApiKeyAllowed, NoApiKey } from '../common/context';
 import { ZodPipe } from '../common/zod.pipe';
 import { DepartmentsService } from './departments.service';
 import { importTemplate } from './import';
@@ -33,6 +33,7 @@ import { OrganizationsService } from './organizations.service';
 
 type OrgWorkspace = Extract<WorkspaceContext, { kind: 'organization' }>;
 
+@ApiKeyAllowed()
 @Controller()
 export class OrganizationsController {
   constructor(
@@ -42,6 +43,7 @@ export class OrganizationsController {
 
   // Sin espacio de empresa todavía: el propio servicio decide si esta instalación deja crear empresas.
   @AllowReadOnly()
+  @NoApiKey()
   @Post('organizations')
   create(
     @CurrentUser() user: AuthUser,
@@ -57,6 +59,7 @@ export class OrganizationsController {
     return this.orgs.settings(ws.organizationId);
   }
 
+  @NoApiKey()
   @Patch('organization')
   @Roles('ADMIN')
   updateSettings(
@@ -104,6 +107,7 @@ export class OrganizationsController {
   }
 
   /** Quita el doble factor de una persona que ha perdido el móvil; se le avisa por correo. */
+  @NoApiKey()
   @Delete('members/:id/mfa')
   @Roles('ADMIN')
   @HttpCode(204)
@@ -239,6 +243,7 @@ export class OrganizationsController {
   }
 
   @AllowReadOnly()
+  @NoApiKey()
   @Post('invite/:token/accept')
   @HttpCode(200)
   accept(@Param('token') token: string, @CurrentUser() user: AuthUser): Promise<WorkspaceSummary> {

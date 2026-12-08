@@ -38,6 +38,8 @@ const schema = z.object({
   /** Peticiones por minuto y por IP. El de /auth es mucho más estricto: frena la fuerza bruta. */
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(300),
   AUTH_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(10),
+  /** Peticiones por minuto y por clave de la API pública (todas las rutas juntas). */
+  API_KEY_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(120),
   JWT_ACCESS_SECRET: z.string().min(32),
   JWT_REFRESH_SECRET: z.string().min(32),
   JWT_ACCESS_TTL: z.string().default('15m'),

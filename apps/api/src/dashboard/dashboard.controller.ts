@@ -1,10 +1,11 @@
 import { Controller, Get } from '@nestjs/common';
 import { type DashboardDto, resolveSettings } from '@hr/shared';
-import { AuthUser, CurrentUser, CurrentWorkspace, WorkspaceContext } from '../common/context';
+import { AuthUser, CurrentUser, CurrentWorkspace, WorkspaceContext, ApiKeyAllowed } from '../common/context';
 import { ScopeService } from '../common/scope.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { toShiftDto } from '../shifts/shifts.service';
 
+@ApiKeyAllowed()
 @Controller('dashboard')
 export class DashboardController {
   constructor(

@@ -9,6 +9,7 @@ import { NestFactory } from '@nestjs/core';
  *   node dist/cli.js reset-link --email jefa@construccionesperez.es     (recuperar el acceso sin correo)
  *   node dist/cli.js mfa-reset --email jefa@construccionesperez.es      (quitar el doble factor: móvil y códigos perdidos)
  *   node dist/cli.js demo-reset
+ *   node dist/cli.js openapi                                             (regenera docs/{es,en}/openapi.json)
  *
  * En Docker: docker compose exec api node dist/cli.js <orden> ...
  */
@@ -50,8 +51,15 @@ async function main(): Promise<void> {
       const { DemoService } = await import('./demo/demo.service');
       await app.get(DemoService).reset(new Date());
       console.log('Demo restablecida.');
+    } else if (command === 'openapi') {
+      const { writeFileSync } = await import('node:fs');
+      const { OpenApiService } = await import('./openapi/openapi.service');
+      const { OPENAPI_DOC_FILES, repoVersion, serialize } = await import('./openapi/openapi.files');
+      const doc = serialize(app.get(OpenApiService).document(repoVersion()));
+      for (const file of OPENAPI_DOC_FILES) writeFileSync(file, doc);
+      console.log(`OpenAPI escrito en ${OPENAPI_DOC_FILES.join(', ')}`);
     } else {
-      console.log('Órdenes: create-organization, reset-link, mfa-reset, demo-reset');
+      console.log('Órdenes: create-organization, reset-link, mfa-reset, demo-reset, openapi');
       process.exitCode = 1;
     }
   } finally {

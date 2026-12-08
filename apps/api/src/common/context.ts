@@ -11,9 +11,18 @@ export type WorkspaceContext =
   | { kind: 'personal'; organizationId: null }
   | { kind: 'organization'; organizationId: string; role: Role; membershipId: string };
 
+/** Clave de la API pública con la que llega la petición (si no llega con sesión). */
+export interface ApiKeyContext {
+  id: string;
+  organizationId: string;
+  membershipId: string;
+  access: 'READ' | 'FULL';
+}
+
 export interface AppRequest extends Request {
   user?: AuthUser;
   workspace?: WorkspaceContext;
+  apiKey?: ApiKeyContext;
 }
 
 export const IS_PUBLIC = 'isPublic';
@@ -34,6 +43,14 @@ export const AllowReadOnly = () => SetMetadata(ALLOW_READ_ONLY, true);
 export const ALLOW_WITHOUT_MFA = 'allowWithoutMfa';
 /** Ruta disponible aunque la empresa exija el doble factor y la persona aún no lo tenga (para poder configurarlo). */
 export const AllowWithoutMfa = () => SetMetadata(ALLOW_WITHOUT_MFA, true);
+
+export const API_KEY_ALLOWED = 'apiKeyAllowed';
+/** Controlador que forma parte de la API pública: acepta claves de API además de la sesión. */
+export const ApiKeyAllowed = () => SetMetadata(API_KEY_ALLOWED, true);
+
+export const NO_API_KEY = 'noApiKey';
+/** Ruta de un controlador de la API pública que, aun así, solo acepta la sesión de una persona. */
+export const NoApiKey = () => SetMetadata(NO_API_KEY, true);
 
 export const CurrentUser = createParamDecorator(
   (_: unknown, ctx: ExecutionContext) => ctx.switchToHttp().getRequest<AppRequest>().user!,
