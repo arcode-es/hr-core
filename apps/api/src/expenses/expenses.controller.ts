@@ -29,7 +29,7 @@ import {
   reimburseSchema,
 } from '@hr/shared';
 import type { z } from 'zod';
-import { AuthUser, CurrentUser, CurrentWorkspace, Roles, WorkspaceContext } from '../common/context';
+import { AuthUser, CurrentUser, CurrentWorkspace, Roles, WorkspaceContext, ApiKeyAllowed } from '../common/context';
 import { MAX_PHOTO_BYTES } from '../common/images';
 import { ZodPipe } from '../common/zod.pipe';
 import { ExpensesService } from './expenses.service';
@@ -48,6 +48,7 @@ function parse(data: string): ExpenseInput {
   return new ZodPipe(expenseSchema).transform(json);
 }
 
+@ApiKeyAllowed()
 @Controller('expenses')
 export class ExpensesController {
   constructor(private readonly expenses: ExpensesService) {}

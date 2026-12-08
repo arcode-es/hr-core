@@ -35,7 +35,7 @@ import {
   workdaysQuerySchema,
 } from '@hr/shared';
 import type { z } from 'zod';
-import { AuthUser, CurrentUser, CurrentWorkspace, Meta, RequestMeta, Roles, WorkspaceContext } from '../common/context';
+import { AuthUser, CurrentUser, CurrentWorkspace, Meta, RequestMeta, Roles, WorkspaceContext, ApiKeyAllowed, NoApiKey } from '../common/context';
 import { MAX_PHOTO_BYTES } from '../common/images';
 import { ZodPipe } from '../common/zod.pipe';
 import { CorrectionsService } from './corrections.service';
@@ -43,6 +43,7 @@ import { HoursService } from './hours.service';
 import { TimeService } from './time.service';
 
 
+@ApiKeyAllowed()
 @Controller('time')
 export class TimeController {
   constructor(
@@ -60,6 +61,7 @@ export class TimeController {
    * Evento de fichaje. multipart/form-data con `data` (JSON del evento) y,
    * opcionalmente, `photo`: así evento y evidencia llegan en una sola petición.
    */
+  @NoApiKey()
   @Post('clock')
   @HttpCode(200)
   @UseInterceptors(FileInterceptor('photo', { limits: { fileSize: MAX_PHOTO_BYTES, files: 1 } }))
@@ -92,6 +94,7 @@ export class TimeController {
   }
 
   /** Marca como leída una nota de relevo recibida. */
+  @NoApiKey()
   @Post('notes/:id/read')
   @HttpCode(200)
   readNote(@CurrentUser() user: AuthUser, @CurrentWorkspace() ws: WorkspaceContext, @Param('id', ParseUUIDPipe) id: string): Promise<ClockStatus> {

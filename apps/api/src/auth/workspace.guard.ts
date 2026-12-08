@@ -26,7 +26,10 @@ export class WorkspaceGuard implements CanActivate {
     if (!req.user) return true; // ruta pública
 
     const header = req.get('x-workspace') ?? 'personal';
-    if (header === 'personal') {
+    if (req.apiKey) {
+      // La clave fija la empresa y actúa como administración (AuthGuard ya comprobó que su autor lo es).
+      req.workspace = { kind: 'organization', organizationId: req.apiKey.organizationId, role: 'ADMIN', membershipId: req.apiKey.membershipId };
+    } else if (header === 'personal') {
       req.workspace = { kind: 'personal', organizationId: null };
     } else {
       if (!UUID.test(header)) throw new BadRequestException({ code: 'VALIDATION' });

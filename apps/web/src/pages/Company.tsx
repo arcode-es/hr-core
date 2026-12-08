@@ -34,6 +34,7 @@ import { Sheet } from '../ui/Sheet';
 import { Spinner } from '../ui/Spinner';
 import { selectClass, Switch, textareaClass } from '../ui/Switch';
 import { formatRange } from './Absences';
+import { ApiKeysSettings } from './ApiKeysSettings';
 import { WhistleblowingSettings } from './WhistleblowingSettings';
 
 const ZONES = [
@@ -565,6 +566,7 @@ export function Company() {
       <HolidaysManager />
       <KiosksManager />
       <WhistleblowingSettings />
+      <ApiKeysSettings />
     </div>
   );
 }

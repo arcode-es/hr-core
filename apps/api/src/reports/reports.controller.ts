@@ -1,7 +1,7 @@
 import { Controller, Get, Query, Res } from '@nestjs/common';
 import { type PayrollExportQuery, payrollExportQuerySchema, ReportQuery, reportQuerySchema, type SiteCostQuery, type SiteCostReport, siteCostQuerySchema, type TeamReportQuery, teamReportQuerySchema } from '@hr/shared';
 import type { Response } from 'express';
-import { AuthUser, CurrentUser, CurrentWorkspace, Roles, WorkspaceContext } from '../common/context';
+import { AuthUser, CurrentUser, CurrentWorkspace, Roles, WorkspaceContext, ApiKeyAllowed } from '../common/context';
 import { ZodPipe } from '../common/zod.pipe';
 import { expensesCsv, expensesPdf, expensesXlsx } from './expenses.render';
 import { payrollCsv, payrollXlsx, sitesXlsx } from './management.render';
@@ -35,6 +35,7 @@ function send(res: Response, body: Buffer, format: keyof typeof MIME, name: stri
     .send(body);
 }
 
+@ApiKeyAllowed()
 @Controller('reports')
 export class ReportsController {
   constructor(

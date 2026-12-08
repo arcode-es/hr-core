@@ -218,6 +218,7 @@ model Organization {
   unavailability        Unavailability[]
   whistleblowingReports WhistleblowingReport[]
   whistleblowingEvents  WhistleblowingEvent[]
+  apiKeys               ApiKey[]
 
   @@map("organizations")
 }
@@ -286,6 +287,7 @@ model User {
   swapsReviewed          ShiftSwap[]              @relation("SwapReviewer")
   unavailability         Unavailability[]
   credentialsAdded       Credential[]             @relation("CredentialCreatedBy")
+  apiKeys                ApiKey[]
 
   @@map("users")
 }
@@ -1137,4 +1139,35 @@ model WhistleblowingEvent {
 
   @@index([organizationId, createdAt])
   @@map("whistleblowing_events")
+}
+
+enum ApiKeyAccess {
+  READ
+  FULL
+
+  @@map("api_key_access")
+}
+
+/// Clave de la API pública de una empresa. Actúa en nombre de quien la creó (administración) y solo mientras lo sea.
+model ApiKey {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  createdById    String       @map("created_by") @db.Uuid
+  name           String
+  access         ApiKeyAccess
+  /// Parte visible de la clave (hrc_<prefijo>_…), para buscarla y reconocerla.
+  prefix         String       @unique
+  /// SHA-256 (hex) de la clave entera; la clave no se guarda.
+  hash           String
+  expiresAt      DateTime?    @map("expires_at") @db.Timestamptz(3)
+  revokedAt      DateTime?    @map("revoked_at") @db.Timestamptz(3)
+  lastUsedAt     DateTime?    @map("last_used_at") @db.Timestamptz(3)
+  lastUsedIp     String?      @map("last_used_ip")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User         @relation(fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@map("api_keys")
 }

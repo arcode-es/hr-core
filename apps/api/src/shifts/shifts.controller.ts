@@ -9,12 +9,13 @@ import {
   updateShiftSchema,
 } from '@hr/shared';
 import type { z } from 'zod';
-import { AuthUser, CurrentUser, CurrentWorkspace, Roles, WorkspaceContext } from '../common/context';
+import { AuthUser, CurrentUser, CurrentWorkspace, Roles, WorkspaceContext, ApiKeyAllowed } from '../common/context';
 import { ZodPipe } from '../common/zod.pipe';
 import { ShiftsService } from './shifts.service';
 
 type Range = z.infer<typeof rangeQuerySchema>;
 
+@ApiKeyAllowed()
 @Controller('shifts')
 export class ShiftsController {
   constructor(private readonly shifts: ShiftsService) {}

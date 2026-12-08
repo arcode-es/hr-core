@@ -4,7 +4,7 @@ import type { ZodTypeAny, z } from 'zod';
 /** Valida y normaliza el cuerpo con un esquema de @hr/shared. */
 @Injectable()
 export class ZodPipe<S extends ZodTypeAny> implements PipeTransform<unknown, z.infer<S>> {
-  constructor(private readonly schema: S) {}
+  constructor(readonly schema: S) {}
 
   transform(value: unknown): z.infer<S> {
     const parsed = this.schema.safeParse(value);

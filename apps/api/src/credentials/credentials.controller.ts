@@ -2,11 +2,12 @@ import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Param, Pa
 import { FileInterceptor } from '@nestjs/platform-express';
 import { createCredentialSchema, type CredentialDto, credentialQuerySchema, MAX_DOCUMENT_BYTES, type UpdateCredentialInput, updateCredentialSchema } from '@hr/shared';
 import type { Response } from 'express';
-import { AuthUser, CurrentUser, CurrentWorkspace, WorkspaceContext } from '../common/context';
+import { AuthUser, CurrentUser, CurrentWorkspace, WorkspaceContext, ApiKeyAllowed } from '../common/context';
 import { ZodPipe } from '../common/zod.pipe';
 import { CredentialsService } from './credentials.service';
 
 /** Formación y certificados de cada persona, con su caducidad. */
+@ApiKeyAllowed()
 @Controller('credentials')
 export class CredentialsController {
   constructor(private readonly credentials: CredentialsService) {}

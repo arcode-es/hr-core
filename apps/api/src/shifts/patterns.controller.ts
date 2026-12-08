@@ -1,9 +1,10 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 import { type ApplyPatternInput, applyPatternSchema, type ApplyPatternResult, type ShiftPatternDto, type ShiftPatternInput, shiftPatternSchema } from '@hr/shared';
-import { type AuthUser, CurrentUser, CurrentWorkspace, Roles, type WorkspaceContext } from '../common/context';
+import { type AuthUser, CurrentUser, CurrentWorkspace, Roles, type WorkspaceContext, ApiKeyAllowed } from '../common/context';
 import { ZodPipe } from '../common/zod.pipe';
 import { ShiftPatternsService } from './patterns.service';
 
+@ApiKeyAllowed()
 @Controller('shift-patterns')
 @Roles('ADMIN', 'MANAGER')
 export class ShiftPatternsController {

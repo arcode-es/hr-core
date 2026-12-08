@@ -1,8 +1,9 @@
 import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import type { AlertDto } from '@hr/shared';
-import { type AuthUser, CurrentUser, CurrentWorkspace, Roles, type WorkspaceContext } from '../common/context';
+import { type AuthUser, CurrentUser, CurrentWorkspace, Roles, type WorkspaceContext, ApiKeyAllowed } from '../common/context';
 import { AlertsService } from './alerts.service';
 
+@ApiKeyAllowed()
 @Controller('alerts')
 export class AlertsController {
   constructor(private readonly alerts: AlertsService) {}
