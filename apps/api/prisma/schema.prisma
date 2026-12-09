@@ -553,6 +553,8 @@ model TimeEntry {
   endPhotoKey            String?        @map("end_photo_key")
   /// Las fotos se borraron al cumplirse el plazo de conservación de la empresa.
   photosPurgedAt         DateTime?      @map("photos_purged_at") @db.Timestamptz(3)
+  /// La posición y la dirección se borraron al cumplirse el plazo de conservación de la empresa.
+  positionPurgedAt       DateTime?      @map("position_purged_at") @db.Timestamptz(3)
   /// La empresa pide foto y no se pudo hacer (cámara denegada o sin cámara).
   photoMissing           Boolean        @default(false) @map("photo_missing")
   presenceMethod         PresenceMethod @default(NONE) @map("presence_method")

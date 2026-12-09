@@ -41,7 +41,7 @@ hr-core/
     │       ├── demo/         Demo company and its nightly reset
     │       ├── install/      Creating the company on a client's server (cli.ts)
     │       ├── jobs/         Scheduled jobs, each run exactly once
-    │       ├── privacy/      Location notice, data export, account deletion and photo retention
+    │       ├── privacy/      Location notice, data export, account deletion, photo and position retention
     │       ├── absences/     Public holidays (official import) and leave with approval
     │       ├── dashboard/    Pending-items dashboard
     │       ├── ocr/          Receipt reading: interface and default provider
@@ -195,8 +195,10 @@ access. They need Chromium and Playwright installed.
   nobody can lock the test accounts). Open sessions are listed in Settings and can be closed.
 - **Privacy by default.** The clock-in screen does not ask for location until the person has read their company's
   location notice (art. 90 of the Spanish data protection act, LOPDGDD); when they read it is stored. Each company sets
-  how many months clock-in photos are kept (a daily job deletes them and records when, without touching the time
-  record) and its right-to-disconnect hours: during them notifications show in the app but push waits until they end,
+  how many months clock-in photos and the position (coordinates, accuracy and address) of each clock event are kept;
+  two daily jobs delete them and record when (`photos_purged_at`, `position_purged_at`) without touching the time
+  record: times, segment type, named location and whether it was inside the perimeter. It also sets its
+  right-to-disconnect hours: during them notifications show in the app but push waits until they end,
   grouped together (art. 88 LOPDGDD). Everyone can download their data as a ZIP; in open installations they can delete
   their account, and if they worked for a company their time record is kept locked for the four years the law
   requires.

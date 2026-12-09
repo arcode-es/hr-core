@@ -11,12 +11,12 @@ things that depend on the server are in the `.env` file in the HR-Core folder.
 |---|---|
 | **Company details** | Name, tax ID, address |
 | **Company branding** and **Logo** | Trading name, main color and logo, seen by all staff |
-| **Working time and clocking** | Lateness tolerance, mandatory photo when clocking in, photo retention period, night hours, **require two-factor authentication** for admins and managers |
+| **Working time and clocking** | Lateness tolerance, mandatory photo when clocking in, night hours, **require two-factor authentication** for admins and managers |
 | **Working time alerts** | Alerts for missed clock-ins, long days, short breaks and the overtime cap |
 | **Monthly timesheet** | Automatic sending of each month's record so each person can sign it |
 | **Export for the payroll provider** | Monthly file with what the accounting firm (*gestoría*) needs for payroll |
 | **Expenses** | Your own categories and price per kilometer |
-| **Privacy and disconnection** | Geolocation notice text and notification-free hours (right to disconnect) |
+| **Privacy and disconnection** | Retention periods for clock-in photos and positions, geolocation notice text and notification-free hours (right to disconnect) |
 | **Working calendar and holidays** | Vacation days, annual and weekly hours |
 | **Public holidays** | National, regional and local; the official ones can be imported |
 | **Clock-in kiosks** | Shared tablets for clocking in with a PIN or card |

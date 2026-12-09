@@ -462,6 +462,20 @@ export function Company() {
             <p className="mt-1.5 text-sm text-fg-muted">{t('company.photoRetentionHint')}</p>
           </div>
 
+          <div>
+            <label htmlFor="org-location-retention" className="mb-1.5 block text-sm font-medium">
+              {t('company.locationRetention')}
+            </label>
+            <select id="org-location-retention" className={selectClass} {...register('locationRetentionMonths', { valueAsNumber: true })}>
+              {RETENTION.map((m) => (
+                <option key={m} value={m}>
+                  {m === 0 ? t('company.retentionNever') : t('company.retentionMonths', { count: m })}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1.5 text-sm text-fg-muted">{t('company.locationRetentionHint')}</p>
+          </div>
+
           <div className="edge-t space-y-4 pt-4">
             <Switch
               checked={quiet.enabled}

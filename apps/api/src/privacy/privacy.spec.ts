@@ -4,6 +4,8 @@ import { randomUUID } from 'node:crypto';
 import type request from 'supertest';
 import { jpeg, RECEIPT_MEAL, SITE_A } from '../demo/images';
 import { isQuiet } from '../notifications/notifications.service';
+import type { TimesheetDay } from '../reports/reports.service';
+import { marks } from '../reports/timesheet.render';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { Storage } from '../storage/storage';
@@ -58,7 +60,7 @@ describe('Privacidad', () => {
 
   it('el aviso de geolocalización se pide una vez por empresa, y no en el espacio personal', async () => {
     const before = await http.get('/api/v1/time/geo-notice').set(bearer(workerToken)).set('X-Workspace', orgId).expect(200);
-    expect(before.body).toMatchObject({ required: true, accepted: false, organizationName: `Privacidad ${run}`, photoRetentionMonths: 12 });
+    expect(before.body).toMatchObject({ required: true, accepted: false, organizationName: `Privacidad ${run}`, photoRetentionMonths: 12, locationRetentionMonths: 12 });
     const ws = (await http.get('/api/v1/me').set(bearer(workerToken))).body.workspaces.find((w: { kind: string }) => w.kind === 'organization');
     expect(ws.geoNoticeAccepted).toBe(false);
     await http.post('/api/v1/time/geo-notice').set(bearer(workerToken)).set('X-Workspace', orgId).expect(204);
@@ -75,13 +77,16 @@ describe('Privacidad', () => {
       .patch('/api/v1/organization')
       .set(bearer(bossToken))
       .set('X-Workspace', orgId)
-      .send({ ...dto, photoRetentionMonths: 6, quietHours: QUIET, geoNoticeText: 'Solo RR. HH. ve las ubicaciones.' })
+      .send({ ...dto, photoRetentionMonths: 6, locationRetentionMonths: 24, quietHours: QUIET, geoNoticeText: 'Solo RR. HH. ve las ubicaciones.' })
       .expect(200);
-    const { photoRetentionMonths: _p, quietHours: _q, geoNoticeText: _g, ...legacy } = dto;
+    const { photoRetentionMonths: _p, locationRetentionMonths: _l, quietHours: _q, geoNoticeText: _g, ...legacy } = dto;
     const kept = await http.patch('/api/v1/organization').set(bearer(bossToken)).set('X-Workspace', orgId).send({ ...legacy, name: `Privacidad ${run}` }).expect(200);
-    expect(kept.body).toMatchObject({ photoRetentionMonths: 6, quietHours: QUIET, geoNoticeText: 'Solo RR. HH. ve las ubicaciones.' });
+    expect(kept.body).toMatchObject({ photoRetentionMonths: 6, locationRetentionMonths: 24, quietHours: QUIET, geoNoticeText: 'Solo RR. HH. ve las ubicaciones.' });
     const notice = await http.get('/api/v1/time/geo-notice').set(bearer(workerToken)).set('X-Workspace', orgId).expect(200);
-    expect(notice.body).toMatchObject({ companyText: 'Solo RR. HH. ve las ubicaciones.', photoRetentionMonths: 6 });
+    expect(notice.body).toMatchObject({ companyText: 'Solo RR. HH. ve las ubicaciones.', photoRetentionMonths: 6, locationRetentionMonths: 24 });
+    for (const bad of [-1, 121, 1.5]) {
+      await http.patch('/api/v1/organization').set(bearer(bossToken)).set('X-Workspace', orgId).send({ ...dto, locationRetentionMonths: bad }).expect(400);
+    }
   });
 
   it('exporta todos los datos de la persona en un ZIP, con sus fotos y tickets', async () => {
@@ -140,6 +145,85 @@ describe('Privacidad', () => {
     expect(after.photosPurgedAt).not.toBeNull();
     expect(after.endTime).toEqual(old.endTime);
     await expect(storage.get(key)).rejects.toThrow();
+  });
+
+  it('borra la posición y la dirección que superan el plazo y conserva horas, tipo y ubicación', async () => {
+    const as = { ...bearer(bossToken), 'X-Workspace': orgId };
+    const settings = async (locationRetentionMonths: number): Promise<void> => {
+      const { id: _id, currency: _currency, ...dto } = (await http.get('/api/v1/organization').set(as).expect(200)).body;
+      await http.patch('/api/v1/organization').set(as).send({ ...dto, locationRetentionMonths }).expect(200);
+    };
+    const purge = (now: Date): Promise<number> => app.get(PrivacyService).purgeExpiredPositions(now);
+    const user = await prisma.user.findUniqueOrThrow({ where: { email: `obrero.${run}@test.dev` } });
+    const locationId = (
+      await http.post('/api/v1/locations').set(as).send({ name: 'Obra Ruzafa', address: 'Calle Sueca 1, Valencia', latitude: 39.4699, longitude: -0.3763, geofenceRadiusMeters: 150 }).expect(201)
+    ).body.id as string;
+    const position = {
+      startLat: 39.4699,
+      startLng: -0.3763,
+      startAccuracy: 12,
+      startAddress: 'Calle Sueca 1, Valencia',
+      endLat: 39.47,
+      endLng: -0.3764,
+      endAccuracy: 8,
+      endAddress: 'Calle Sueca 3, Valencia',
+    };
+    const entry = (startTime: Date, hours: number) =>
+      prisma.timeEntry.create({
+        data: {
+          organizationId: orgId,
+          userId: user.id,
+          workdayId: randomUUID(),
+          locationId,
+          entryType: 'TRAVEL',
+          isWithinGeofence: true,
+          presenceMethod: 'GPS',
+          startTime,
+          endTime: new Date(startTime.getTime() + hours * 3_600_000),
+          ...position,
+        },
+      });
+    const now = new Date();
+    const old = await entry(new Date('2020-01-13T08:00:00Z'), 7);
+    const recent = await entry(new Date(now.getTime() - 30 * 86_400_000), 8);
+
+    // Sin límite, no se borra nada.
+    await settings(0);
+    await purge(now);
+    expect(await prisma.timeEntry.findUniqueOrThrow({ where: { id: old.id } })).toMatchObject({ ...position, positionPurgedAt: null });
+
+    await settings(24);
+    expect(await purge(now)).toBeGreaterThanOrEqual(1);
+    const after = await prisma.timeEntry.findUniqueOrThrow({ where: { id: old.id } });
+    expect(after).toMatchObject({
+      startLat: null,
+      startLng: null,
+      startAccuracy: null,
+      startAddress: null,
+      endLat: null,
+      endLng: null,
+      endAccuracy: null,
+      endAddress: null,
+      positionPurgedAt: now,
+      // El registro de jornada queda intacto.
+      startTime: old.startTime,
+      endTime: old.endTime,
+      entryType: 'TRAVEL',
+      locationId,
+      isWithinGeofence: true,
+      workdayId: old.workdayId,
+    });
+    // Lo que está dentro del plazo no se toca.
+    expect(await prisma.timeEntry.findUniqueOrThrow({ where: { id: recent.id } })).toMatchObject({ ...position, positionPurgedAt: null });
+
+    // Pasar otra vez no cambia la fecha en que se borró.
+    await purge(new Date(now.getTime() + 86_400_000));
+    expect((await prisma.timeEntry.findUniqueOrThrow({ where: { id: old.id } })).positionPurgedAt).toEqual(now);
+
+    // En el registro de jornada no aparece como «fichado sin posición GPS».
+    const day = (segment: typeof after) => ({ segments: [{ ...segment, origin: 'REALTIME', location: { name: 'Obra Ruzafa' } }] }) as unknown as TimesheetDay;
+    expect(marks(day(after))).toBe('');
+    expect(marks(day({ ...after, positionPurgedAt: null }))).toBe('S');
   });
 
   it('retiene el push durante la desconexión y lo suelta al terminar', async () => {

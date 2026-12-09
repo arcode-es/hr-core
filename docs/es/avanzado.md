@@ -190,6 +190,7 @@ La propia API las ejecuta (no hace falta cron). Con varias instancias, cada tare
 | `limpiar-nominas-subidas` | cada hora | Borra los PDF de nóminas subidos y no enviados en 24 h |
 | `restablecer-demo` | 03:00 | Solo en la demo: la borra y la vuelve a sembrar |
 | `conservacion-de-fotos` | 04:00 | Borra las fotos de fichaje que superan el plazo de cada empresa |
+| `conservacion-de-posiciones` | 04:15 | Borra las coordenadas y la dirección de los fichajes que superan el plazo de cada empresa; las horas y la ubicación de trabajo se conservan |
 | `limpiar-historial-de-tareas` | 04:30 | Borra el historial de ejecuciones de más de 30 días |
 | `alertas-diarias` | 06:00 | Más de 9 h ordinarias ayer y horas extra del año (70 % y 100 %) |
 | `registro-mensual` | 07:00 | A partir del día elegido por cada empresa, envía el registro de jornada del mes anterior |
@@ -224,7 +225,7 @@ Restaurar de verdad: `infra/backup/restore.sh backups/db/hr-2026-11-12.dump` (pi
   Con más saltos (CDN + proxy) hay que ajustarlo en `apps/api/src/main.ts`.
 - **Protección de datos.** La app trata ubicaciones, fotos, DNI y documentos laborales. Incluye páginas legales base
   (`/legal/privacidad`, `/legal/aviso-legal`, `/legal/cookies`), el aviso previo de geolocalización, la descarga de los propios
-  datos, la baja de la cuenta, el plazo de conservación de las fotos y el horario de desconexión. Antes de producción: revisa
+  datos, la baja de la cuenta, los plazos de conservación de las fotos y de la posición de los fichajes y el horario de desconexión. Antes de producción: revisa
   los textos con la asesoría (`apps/web/src/legal/texts.ts`), rellena `LEGAL_*`, firma el encargo de tratamiento con el
   proveedor de alojamiento y ajusta los plazos en la página Empresa.
 - **Firma de documentos.** Es firma electrónica simple con evidencias, no cualificada.

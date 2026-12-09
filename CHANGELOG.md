@@ -4,6 +4,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Sin publicar] / [Unreleased]
 
+### Al actualizar / When upgrading
+
+- La primera noche tras actualizar se borran la posición y la dirección de los fichajes de más de 12 meses (el plazo por defecto). Las horas y la ubicación de trabajo se conservan. Si una empresa necesita guardarlas más tiempo, cambia el plazo en **Empresa → Privacidad y desconexión** antes de las 04:15. / The first night after upgrading, the position and address of clock events older than 12 months (the default period) are deleted. Times and the work location are kept. If a company needs them for longer, change the period in **Company → Privacy and disconnection** before 04:15.
+
+### Añadido / Added
+
+- **Plazo de conservación de la posición de los fichajes**: cada empresa fija cuántos meses guarda las coordenadas, la precisión y la dirección de cada fichaje (12 por defecto; 0 = sin límite). Una tarea diaria las borra y deja anotado cuándo; las horas, el tipo de tramo y la ubicación de trabajo se conservan los cuatro años del registro de jornada. El aviso de geolocalización y la política de privacidad indican el plazo. / **Clock-in position retention period**: each company sets how many months it keeps the coordinates, accuracy and address of each clock event (12 by default; 0 = no limit). A daily job deletes them and records when; times, segment type and work location are kept for the four years of the working time record. The geolocation notice and the privacy policy state the period.
+
 ## [1.2.1] - 2026-12-03
 
 ### Cambiado / Changed

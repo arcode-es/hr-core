@@ -20,9 +20,22 @@ const fileName = (s: string): string =>
 
 const ext = (key: string): string => key.slice(key.lastIndexOf('.') + 1) || 'bin';
 
+/** Lo que se borra de un fichaje al vencer el plazo de la posición: coordenadas, precisión y dirección. */
+const NO_POSITION = {
+  startLat: null,
+  startLng: null,
+  startAccuracy: null,
+  startAddress: null,
+  endLat: null,
+  endLng: null,
+  endAccuracy: null,
+  endAddress: null,
+} as const;
+
 /**
  * Derechos sobre los propios datos (RGPD) y obligaciones de información y
- * minimización: aviso de geolocalización, exportación, baja y plazo de las fotos.
+ * minimización: aviso de geolocalización, exportación, baja y plazos de conservación
+ * de las fotos y de la posición de los fichajes.
  */
 @Injectable()
 export class PrivacyService implements OnModuleInit {
@@ -35,12 +48,13 @@ export class PrivacyService implements OnModuleInit {
 
   onModuleInit(): void {
     this.jobs.register({ name: 'conservacion-de-fotos', schedule: { dailyAt: '04:00' }, run: (now) => this.purgeExpiredPhotos(now).then(() => undefined) });
+    this.jobs.register({ name: 'conservacion-de-posiciones', schedule: { dailyAt: '04:15' }, run: (now) => this.purgeExpiredPositions(now).then(() => undefined) });
   }
 
   // ── Aviso de geolocalización (art. 90 LOPDGDD) ─────────────────────────
 
   async geoNotice(ws: WorkspaceContext): Promise<GeoNoticeDto> {
-    if (ws.kind !== 'organization') return { required: false, accepted: true, organizationName: null, companyText: '', photoRetentionMonths: 0 };
+    if (ws.kind !== 'organization') return { required: false, accepted: true, organizationName: null, companyText: '', photoRetentionMonths: 0, locationRetentionMonths: 0 };
     const m = await this.prisma.membership.findUniqueOrThrow({
       where: { id: ws.membershipId },
       include: { organization: { select: { name: true, settings: true } } },
@@ -52,6 +66,7 @@ export class PrivacyService implements OnModuleInit {
       organizationName: m.organization.name,
       companyText: settings.geoNoticeText,
       photoRetentionMonths: settings.photoRetentionMonths,
+      locationRetentionMonths: settings.locationRetentionMonths,
     };
   }
 
@@ -118,6 +133,7 @@ export class PrivacyService implements OnModuleInit {
         sinConexion: e.syncedOffline,
         notas: e.notes,
         fotosBorradasPorPlazo: e.photosPurgedAt?.toISOString() ?? null,
+        posicionBorradaPorPlazo: e.positionPurgedAt?.toISOString() ?? null,
       })),
       notasDeRelevo: handover.map((n) => ({ espacio: n.organization.name, fecha: n.createdAt.toISOString(), texto: n.body, entregadaEl: n.deliveredAt?.toISOString() ?? null })),
       gastos: expenses.map((x) => ({
@@ -217,7 +233,7 @@ export class PrivacyService implements OnModuleInit {
     await this.prisma.$transaction([
       this.prisma.timeEntry.updateMany({
         where: { userId, organizationId: null },
-        data: { startPhotoKey: null, endPhotoKey: null, startAddress: null, endAddress: null, startLat: null, startLng: null, endLat: null, endLng: null, notes: null, photosPurgedAt: now },
+        data: { startPhotoKey: null, endPhotoKey: null, ...NO_POSITION, notes: null, photosPurgedAt: now, positionPurgedAt: now },
       }),
       this.prisma.expense.deleteMany({ where: { userId, organizationId: null } }),
       this.prisma.location.deleteMany({ where: { userId, organizationId: null } }),
@@ -244,7 +260,7 @@ export class PrivacyService implements OnModuleInit {
 
   /**
    * Borra las fotos de fichaje más antiguas que el plazo de cada empresa. El tramo
-   * (horas, posición, ubicación) se conserva; queda anotado cuándo se borraron.
+   * (horas, ubicación y, si sigue en plazo, la posición) se conserva; queda anotado cuándo se borraron.
    */
   async purgeExpiredPhotos(now: Date): Promise<number> {
     const orgs = await this.prisma.organization.findMany({ select: { id: true, settings: true } });
@@ -266,6 +282,44 @@ export class PrivacyService implements OnModuleInit {
         await this.prisma.timeEntry.updateMany({ where: { id: { in: batch.map((e) => e.id) } }, data: { startPhotoKey: null, endPhotoKey: null, photosPurgedAt: now } });
         purged += keys.length;
       }
+    }
+    return purged;
+  }
+
+  // ── Plazo de conservación de la posición ───────────────────────────────
+
+  /**
+   * Borra la posición (coordenadas y precisión) y la dirección de los fichajes más
+   * antiguos que el plazo de cada empresa. Se conservan las horas, el tipo de tramo,
+   * la ubicación con nombre y si se fichó dentro del perímetro: son el registro de
+   * jornada, que se guarda cuatro años (art. 34.9 ET). Queda anotado cuándo se borró.
+   */
+  async purgeExpiredPositions(now: Date): Promise<number> {
+    const orgs = await this.prisma.organization.findMany({ select: { id: true, settings: true } });
+    let purged = 0;
+    for (const org of orgs) {
+      const months = resolveSettings(org.settings).locationRetentionMonths;
+      if (!months) continue;
+      const cutoff = new Date(now);
+      cutoff.setUTCMonth(cutoff.getUTCMonth() - months);
+      const { count } = await this.prisma.timeEntry.updateMany({
+        where: {
+          organizationId: org.id,
+          startTime: { lt: cutoff },
+          OR: [
+            { startLat: { not: null } },
+            { startLng: { not: null } },
+            { startAccuracy: { not: null } },
+            { startAddress: { not: null } },
+            { endLat: { not: null } },
+            { endLng: { not: null } },
+            { endAccuracy: { not: null } },
+            { endAddress: { not: null } },
+          ],
+        },
+        data: { ...NO_POSITION, positionPurgedAt: now },
+      });
+      purged += count;
     }
     return purged;
   }

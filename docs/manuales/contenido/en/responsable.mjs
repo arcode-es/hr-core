@@ -393,7 +393,8 @@ ${recorte('d-empresa-jornada', 'Working-time and clock-in rules')}
 
 <h3>${ui('Privacidad y desconexión')}</h3>
 ${lista(
-  '<strong>Clock-in photo retention</strong>: after the period, photos are deleted; the clock-in itself (hours, position and location) is kept.',
+  '<strong>Clock-in photo retention</strong>: after the period, photos are deleted; the rest of the clock-in is kept.',
+  '<strong>Clock-in position retention</strong>: after the period, the coordinates and address of each clock-in are deleted. Times and the work location are kept for the four years the working time record requires.',
   '<strong>Right-to-disconnect hours</strong>: outside working hours no notifications reach phones; they show in the app and push arrives when the period ends (art. 88 of the Spanish data protection act). It can be extended to Saturdays and Sundays.',
   '<strong>Location notice</strong>: your company\'s own text that each person reads before clocking in with location for the first time. It states who looks at that data and why.',
 )}

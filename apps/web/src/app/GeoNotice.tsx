@@ -65,7 +65,9 @@ function GeoNotice({ onAccept }: { onAccept: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   const { data } = useQuery({ queryKey: ['geo-notice', ws.kind === 'organization' ? ws.organizationId : 'personal'], queryFn: () => api<GeoNoticeDto>('/time/geo-notice'), retry: false });
   const org = ws.kind === 'organization' ? ws.name : '';
-  const months = data?.photoRetentionMonths ?? 12;
+  const photoMonths = data?.photoRetentionMonths ?? 12;
+  const positionMonths = data?.locationRetentionMonths ?? 12;
+  const retention = (count: number): string => t('company.retentionMonths', { count });
   return (
     <Card className="animate-page space-y-4 p-5 sm:p-6">
       <span className="flex size-12 items-center justify-center rounded-2xl bg-accent-soft text-accent-text">
@@ -76,7 +78,8 @@ function GeoNotice({ onAccept }: { onAccept: () => Promise<void> }) {
       <ul className="list-disc space-y-2 pl-5 marker:text-fg-subtle">
         <li>{t('geo.point1')}</li>
         <li>{t('geo.point2')}</li>
-        <li>{months ? t('geo.point3', { retention: t('company.retentionMonths', { count: months }) }) : t('geo.point3NoLimit')}</li>
+        <li>{positionMonths ? t('geo.point3', { retention: retention(positionMonths) }) : t('geo.point3NoLimit')}</li>
+        <li>{photoMonths ? t('geo.point4', { retention: retention(photoMonths) }) : t('geo.point4NoLimit')}</li>
       </ul>
       {data?.companyText && (
         <div className="rounded-2xl bg-surface-2 p-4">

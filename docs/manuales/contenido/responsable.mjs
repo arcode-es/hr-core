@@ -394,7 +394,8 @@ ${recorte('d-empresa-jornada', 'Las reglas de la jornada y del fichaje')}
 
 <h3>Privacidad y desconexión</h3>
 ${lista(
-  '<strong>Conservación de las fotos de fichaje</strong>: pasado el plazo se borran las fotos; el fichaje (horas, posición y ubicación) se conserva.',
+  '<strong>Conservación de las fotos de fichaje</strong>: pasado el plazo se borran las fotos; el resto del fichaje se conserva.',
+  '<strong>Conservación de la posición de los fichajes</strong>: pasado el plazo se borran las coordenadas y la dirección de cada fichaje. Las horas y la ubicación de trabajo se conservan los cuatro años que exige el registro de jornada.',
   '<strong>Horario de desconexión digital</strong>: fuera de él no llegan notificaciones al móvil; los avisos se ven en la app y el push llega al terminar (art. 88 LOPDGDD). Puede extenderse a sábados y domingos.',
   '<strong>Información sobre la geolocalización</strong>: el texto propio de tu empresa que cada persona lee antes de fichar con ubicación por primera vez. Indica quién consulta esos datos y para qué.',
 )}

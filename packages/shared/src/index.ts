@@ -102,6 +102,11 @@ export interface OrganizationSettings {
   mileageRatePerKm: number;
   /** Meses que se guardan las fotos de fichaje; 0 = sin límite. El registro de jornada no se toca. */
   photoRetentionMonths: number;
+  /**
+   * Meses que se guardan la posición (coordenadas, precisión) y la dirección de cada
+   * fichaje; 0 = sin límite. Las horas, el tipo y la ubicación con nombre se conservan.
+   */
+  locationRetentionMonths: number;
   /** Desconexión digital: fuera de este horario (hora local) no se envían notificaciones push. */
   quietHours: QuietHours;
   /** Texto de la empresa que se añade al aviso de geolocalización (art. 90 LOPDGDD). */
@@ -184,6 +189,7 @@ export const DEFAULT_ORGANIZATION_SETTINGS: OrganizationSettings = {
   currency: 'EUR',
   mileageRatePerKm: 0.26,
   photoRetentionMonths: 12,
+  locationRetentionMonths: 12,
   quietHours: { enabled: false, start: '20:00', end: '08:00', weekends: true },
   geoNoticeText: '',
   region: '',
