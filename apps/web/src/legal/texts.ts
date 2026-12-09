@@ -136,6 +136,7 @@ function es(page: LegalPage, c: Ctx): LegalText {
         items: [
           'Registro de jornada: cuatro años (art. 34.9 del Estatuto de los Trabajadores). No se puede borrar antes, ni a petición.',
           'Fotos de fichaje: el plazo que fije tu empresa (por defecto, 12 meses). Después se borran y el fichaje se conserva sin ellas.',
+          'Posición y dirección de los fichajes: el plazo que fije tu empresa (por defecto, 12 meses). Después se borran y se conservan las horas y la ubicación de trabajo.',
           'Gastos y documentos: mientras dure la relación laboral y, después, los plazos de prescripción legales.',
           'Cuenta: hasta que se cierra. Los datos que la ley obliga a conservar se guardan bloqueados.',
         ],
@@ -234,6 +235,7 @@ function en(page: LegalPage, c: Ctx): LegalText {
         items: [
           'Working time record: four years (art. 34.9 Workers Statute). It cannot be deleted earlier, even on request.',
           'Clock-in photos: the period your company sets (12 months by default). Then they are deleted and the record is kept without them.',
+          'Position and address of clock events: the period your company sets (12 months by default). Then they are deleted and the times and work location are kept.',
           'Expenses and documents: during the employment relationship and then the legal limitation periods.',
           'Account: until it is closed. Data the law requires to keep is kept blocked.',
         ],

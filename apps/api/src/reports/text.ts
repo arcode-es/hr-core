@@ -81,6 +81,7 @@ const ES = {
     'Las coordenadas proceden del GPS del dispositivo, con la precisión indicada. Los tramos manuales no llevan posición.',
   photosAnnex: 'Anexo: fotos de evidencia',
   noPosition: 'sin posición',
+  positionPurged: 'posición borrada por plazo',
   imageMissing: 'Imagen no incrustable',
 
   // Hojas de cálculo del registro
@@ -251,6 +252,7 @@ const EN: ReportText = {
     'Coordinates come from the device GPS, with the accuracy shown. Manual entries have no position.',
   photosAnnex: 'Annex: evidence photos',
   noPosition: 'no position',
+  positionPurged: 'position deleted (retention period)',
   imageMissing: 'Image could not be embedded',
 
   hoursCol: (label) => `${label} (h)`,

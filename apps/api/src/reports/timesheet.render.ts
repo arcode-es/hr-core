@@ -14,17 +14,20 @@ function intervals(d: TimesheetDay, tz: string, t: ReportText): string {
     .join(' · ');
 }
 
-/** M = introducido a mano · F = fichado fuera del perímetro · S = sin posición GPS. */
-function marks(d: TimesheetDay): string {
+/**
+ * M = introducido a mano · F = fichado fuera del perímetro · S = sin posición GPS.
+ * Un tramo cuya posición se borró por plazo no se marca con S: se fichó con ella.
+ */
+export function marks(d: TimesheetDay): string {
   const m: string[] = [];
   if (d.segments.some((s) => s.origin === 'MANUAL')) m.push('M');
   if (d.segments.some((s) => s.isWithinGeofence === false)) m.push('F');
-  if (d.segments.some((s) => s.origin === 'REALTIME' && s.startLat === null)) m.push('S');
+  if (d.segments.some((s) => s.origin === 'REALTIME' && s.startLat === null && s.positionPurgedAt === null)) m.push('S');
   return m.join(' ');
 }
 
-const coords = (t: ReportText, lat: number | null, lng: number | null, accuracy: number | null): string =>
-  lat === null || lng === null ? t.noPosition : `${lat.toFixed(6)}, ${lng.toFixed(6)}${accuracy !== null ? ` (±${Math.round(accuracy)} m)` : ''}`;
+const coords = (t: ReportText, purged: Date | null, lat: number | null, lng: number | null, accuracy: number | null): string =>
+  lat === null || lng === null ? (purged ? t.positionPurged : t.noPosition) : `${lat.toFixed(6)}, ${lng.toFixed(6)}${accuracy !== null ? ` (±${Math.round(accuracy)} m)` : ''}`;
 
 const headerFacts = (r: TimesheetReport, lang: ReportLang): [string, string][] => {
   const t = TEXT[lang];
@@ -135,8 +138,8 @@ export async function timesheetDetailPdf(r: TimesheetReport, photo: (key: string
         s.endTime ? hhmmss(s.endTime, r.timezone) : t.inProgress,
         hm((((s.endTime ?? r.generatedAt).getTime() - s.startTime.getTime()) / 1000) | 0, false),
         s.origin === 'MANUAL' ? t.manual : s.syncedOffline ? t.stopwatchOffline : t.stopwatch,
-        s.origin === 'MANUAL' ? '—' : `${coords(t, s.startLat, s.startLng, s.startAccuracy)}\n${s.startAddress ?? ''}`.trim(),
-        s.origin === 'MANUAL' || !s.endTime ? '—' : `${coords(t, s.endLat, s.endLng, s.endAccuracy)}\n${s.endAddress ?? ''}`.trim(),
+        s.origin === 'MANUAL' ? '—' : `${coords(t, s.positionPurgedAt, s.startLat, s.startLng, s.startAccuracy)}\n${s.startAddress ?? ''}`.trim(),
+        s.origin === 'MANUAL' || !s.endTime ? '—' : `${coords(t, s.positionPurgedAt, s.endLat, s.endLng, s.endAccuracy)}\n${s.endAddress ?? ''}`.trim(),
         geofence,
         refs.join(', '),
       ]);

@@ -1095,6 +1095,7 @@ export const organizationSettingsSchema = z.object({
   vacationDays: z.number().int().min(0).max(60).optional(),
   vacationUnit: z.enum(['WORKING', 'NATURAL']).optional(),
   photoRetentionMonths: z.number().int().min(0).max(120).optional(),
+  locationRetentionMonths: z.number().int().min(0).max(120).optional(),
   quietHours: z.object({ enabled: z.boolean(), start: clock, end: clock, weekends: z.boolean() }).optional(),
   geoNoticeText: z.string().trim().max(1500).optional(),
   monthlyTimesheet: z.object({ enabled: z.boolean(), day: z.number().int().min(1).max(28), requireSignature: z.boolean() }).optional(),
@@ -1125,6 +1126,8 @@ export interface GeoNoticeDto {
   /** Texto propio de la empresa, además del general. */
   companyText: string;
   photoRetentionMonths: number;
+  /** Meses que se guardan la posición y la dirección de los fichajes; 0 = sin límite. */
+  locationRetentionMonths: number;
 }
 
 /** Datos del responsable del sitio, para las páginas legales (variables LEGAL_*). */

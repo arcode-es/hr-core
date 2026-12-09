@@ -11,12 +11,12 @@ depende del servidor está en el archivo `.env` de la carpeta de HR-Core.
 |---|---|
 | **Datos de la empresa** | Nombre, NIF, dirección |
 | **Marca de la empresa** y **Logotipo** | Nombre comercial, color principal y logotipo, que ve toda la plantilla |
-| **Jornada y fichaje** | Tolerancia de retraso, foto obligatoria al fichar, plazo de conservación de las fotos, horario nocturno, **exigir doble factor** a administración y responsables |
+| **Jornada y fichaje** | Tolerancia de retraso, foto obligatoria al fichar, horario nocturno, **exigir doble factor** a administración y responsables |
 | **Alertas de jornada** | Avisos por no fichar, jornadas largas, descansos cortos y tope de horas extra |
 | **Registro mensual de jornada** | Envío automático del registro de cada mes para que cada persona lo firme |
 | **Exportación para la gestoría** | Archivo mensual con lo que necesita la asesoría para las nóminas |
 | **Gastos** | Categorías propias y precio por kilómetro |
-| **Privacidad y desconexión** | Texto del aviso de geolocalización y horario sin avisos (derecho a la desconexión) |
+| **Privacidad y desconexión** | Plazos de conservación de las fotos y de la posición de los fichajes, texto del aviso de geolocalización y horario sin avisos (derecho a la desconexión) |
 | **Calendario laboral y vacaciones** | Días de vacaciones, horas anuales y semanales |
 | **Festivos** | Nacionales, autonómicos y locales; se pueden importar los oficiales |
 | **Quioscos de fichaje** | Tabletas compartidas para fichar con PIN o tarjeta |

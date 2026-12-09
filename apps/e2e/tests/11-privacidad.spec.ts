@@ -24,6 +24,7 @@ test('privacidad de la empresa: aviso de geolocalización antes del primer ficha
 
   await boss.goto('/company');
   await boss.getByLabel('Conservación de las fotos de fichaje').selectOption('6');
+  await boss.getByLabel('Conservación de la posición de los fichajes').selectOption('24');
   await boss.getByRole('switch', { name: /Horario de desconexión digital/ }).check({ force: true });
   await boss.getByLabel('Desde').fill('21:00');
   await boss.getByLabel('Hasta').fill('07:30');
@@ -38,6 +39,7 @@ test('privacidad de la empresa: aviso de geolocalización antes del primer ficha
   await expect(worker.getByRole('heading', { name: 'Antes de fichar con ubicación' })).toBeVisible();
   await expect(worker.getByText('La ubicación solo la consulta Administración.')).toBeVisible();
   await expect(worker.getByText(/se guardan 6 meses/)).toBeVisible();
+  await expect(worker.getByText(/posición y la dirección de tus fichajes, que se guardan 24 meses/)).toBeVisible();
   await worker.waitForTimeout(600); // fin de la animación de entrada antes de medir el contraste
   expect(await AxeBuilder(worker)).toEqual([]);
   await worker.getByRole('button', { name: 'Entendido' }).click();

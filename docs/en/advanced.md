@@ -198,6 +198,7 @@ The API runs them itself (no cron needed). With several instances, each task run
 | `limpiar-nominas-subidas` | every hour | Deletes uploaded payroll PDFs that were not sent within 24 h |
 | `restablecer-demo` | 03:00 | Demo only: wipes and re-seeds it |
 | `conservacion-de-fotos` | 04:00 | Deletes clock-in photos older than each company's retention period |
+| `conservacion-de-posiciones` | 04:15 | Deletes the coordinates and address of clock events older than each company's retention period; times and the work location are kept |
 | `limpiar-historial-de-tareas` | 04:30 | Deletes run history older than 30 days |
 | `alertas-diarias` | 06:00 | More than 9 regular hours yesterday and overtime for the year (70 % and 100 %) |
 | `registro-mensual` | 07:00 | From the day each company chooses, sends the previous month's working-time record |
@@ -205,7 +206,7 @@ The API runs them itself (no cron needed). With several instances, each task run
 | `recordatorios-de-documentos` | 09:00 | Reminders for documents with a deadline |
 
 (Task names are identifiers and stay in Spanish; they translate to: working-day alerts, notices after disconnection,
-clean up uploaded payrolls, reset demo, photo retention, clean up task history, daily alerts, monthly record, daily
+clean up uploaded payrolls, reset demo, photo retention, position retention, clean up task history, daily alerts, monthly record, daily
 summary, document reminders.)
 
 ## 6. Backups
@@ -238,7 +239,7 @@ stop the API in the meantime).
   With more hops (CDN + proxy) you need to adjust it in `apps/api/src/main.ts`.
 - **Data protection.** The app handles locations, photos, national ID numbers and employment documents. It includes
   base legal pages (`/legal/privacidad`, `/legal/aviso-legal`, `/legal/cookies`), the prior geolocation notice,
-  download of one's own data, account deletion, the photo retention period and disconnection hours. They are written
+  download of one's own data, account deletion, the retention periods for clock-in photos and positions and disconnection hours. They are written
   for Spain (GDPR and Spanish law). Before production: review the texts with your adviser
   (`apps/web/src/legal/texts.ts`), fill in `LEGAL_*`, sign the data processing agreement with the hosting provider
   and adjust the periods on the Company page.

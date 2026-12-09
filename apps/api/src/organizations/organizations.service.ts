@@ -134,6 +134,7 @@ export class OrganizationsService {
       allowEmployeeManualEntries: s.allowEmployeeManualEntries,
       defaultGeofenceRadiusMeters: s.defaultGeofenceRadiusMeters,
       photoRetentionMonths: s.photoRetentionMonths,
+      locationRetentionMonths: s.locationRetentionMonths,
       quietHours: s.quietHours,
       geoNoticeText: s.geoNoticeText,
       region: s.region,
